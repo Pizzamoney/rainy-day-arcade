@@ -1,0 +1,2550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Camp Host Central: Rainy Day Arcade</title>
+  <style>
+    :root {
+      --accent: #d97706;
+      --accent-soft: rgba(217, 119, 6, 0.18);
+      --accent-glow: rgba(217, 119, 6, 0.35);
+      --bg-deep: #0b1311;
+      --bg-panel: #13201c;
+      --bg-card: #192924;
+      --bg-card-hover: #21352f;
+      --border: #2a423b;
+      --text-main: #f3f6f4;
+      --text-muted: #9db4ab;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --radius: 16px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #172b24 0%, var(--bg-deep) 65%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Subtle rainy day atmosphere */
+    .rain-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.12;
+      background-image:
+        repeating-linear-gradient(
+          105deg,
+          transparent 0px,
+          transparent 26px,
+          rgba(180, 220, 210, 0.35) 27px,
+          transparent 28px
+        );
+      z-index: 0;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 18px 16px 40px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    .hero {
+      background: linear-gradient(145deg, rgba(25, 41, 36, 0.96), rgba(15, 25, 22, 0.96));
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 240px;
+      flex: 1;
+    }
+
+    .brand-badge {
+      width: 60px;
+      height: 60px;
+      border-radius: 14px;
+      background: var(--accent-soft);
+      border: 2px solid var(--accent);
+      display: grid;
+      place-items: center;
+      font-size: 28px;
+      flex-shrink: 0;
+      box-shadow: 0 0 20px var(--accent-glow);
+      overflow: hidden;
+    }
+
+    .brand-badge.has-logo {
+      background: #ffffff;
+      padding: 4px;
+    }
+
+    .brand-badge img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .brand-text h1 {
+      margin: 0;
+      font-size: clamp(1.3rem, 3vw, 1.85rem);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-meta {
+      margin-top: 5px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .sponsor-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      color: var(--text-main);
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--accent);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      background: var(--accent);
+    }
+
+    .btn-sm {
+      padding: 7px 11px;
+      font-size: 0.82rem;
+    }
+
+    /* Lobby grid */
+    .lobby-intro {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .lobby-intro p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.96rem;
+    }
+
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
+    }
+
+    .game-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .game-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.34);
+    }
+
+    .game-card-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 13px;
+    }
+
+    .game-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      font-size: 26px;
+      flex-shrink: 0;
+    }
+
+    .game-card h2 {
+      margin: 0 0 4px;
+      font-size: 1.12rem;
+    }
+
+    .game-card p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      line-height: 1.4;
+    }
+
+    .game-card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .score-chip {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      background: rgba(0, 0, 0, 0.25);
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .score-chip strong {
+      color: var(--text-main);
+    }
+
+    .custom-slot {
+      border-style: dashed;
+      background: rgba(25, 41, 36, 0.55);
+    }
+
+    /* Active game stage */
+    .stage {
+      display: none;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .stage.active {
+      display: block;
+    }
+
+    .stage-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .stage-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stage-title-wrap h2 {
+      margin: 0;
+      font-size: 1.25rem;
+    }
+
+    .hud-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .hud-stat {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 14px;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .hud-stat strong {
+      color: var(--text-main);
+      margin-left: 4px;
+    }
+
+    .game-view {
+      display: none;
+    }
+
+    .game-view.active {
+      display: block;
+    }
+
+    /* Trail Snake */
+    .snake-layout {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    #snake-canvas {
+      background: #0d1814;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      max-width: 100%;
+      width: min(400px, 88vw);
+      height: min(400px, 88vw);
+      touch-action: none;
+      display: block;
+    }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 56px);
+      grid-template-rows: repeat(2, 50px);
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .dpad button {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 10px;
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+
+    .dpad button:active {
+      background: var(--accent);
+    }
+
+    /* Camp Memory Match */
+    .memory-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(64px, 96px));
+      gap: 10px;
+      justify-content: center;
+      margin: 10px auto;
+    }
+
+    .mem-card {
+      aspect-ratio: 1;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: linear-gradient(145deg, #21362f, #172722);
+      color: var(--text-main);
+      font-size: 2rem;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: transform 0.16s ease, background 0.2s ease, border-color 0.2s ease;
+      user-select: none;
+    }
+
+    .mem-card.flipped {
+      background: #27443a;
+      border-color: var(--accent);
+      transform: scale(1.02);
+    }
+
+    .mem-card.matched {
+      background: rgba(34, 197, 94, 0.2);
+      border-color: var(--success);
+      cursor: default;
+    }
+
+    /* Cabin Tic-Tac-Toe */
+    .ttt-controls {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .ttt-board {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(78px, 104px));
+      gap: 10px;
+      justify-content: center;
+      margin: 12px auto;
+    }
+
+    .ttt-cell {
+      aspect-ratio: 1;
+      border-radius: 14px;
+      border: 2px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 2.3rem;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .ttt-cell:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--bg-card-hover);
+    }
+
+    .ttt-cell.win {
+      background: rgba(34, 197, 94, 0.22);
+      border-color: var(--success);
+    }
+
+    .status-banner {
+      text-align: center;
+      font-size: 1rem;
+      font-weight: 600;
+      min-height: 28px;
+      margin: 8px 0 12px;
+      color: var(--text-main);
+    }
+
+    /* Keep the Fire Alive (Word Guess) */
+    .fire-stage {
+      max-width: 560px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .fire-visual {
+      width: 140px;
+      height: 120px;
+      margin: 0 auto 8px;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle, rgba(217, 119, 6, 0.16), transparent 70%);
+      border-radius: 50%;
+    }
+
+    .word-slots {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin: 14px 0 16px;
+    }
+
+    .letter-slot {
+      min-width: 34px;
+      height: 42px;
+      border-bottom: 3px solid var(--accent);
+      display: grid;
+      place-items: center;
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .letter-slot.space {
+      border-bottom: none;
+      min-width: 16px;
+    }
+
+    .hint-box {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .kbd-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      max-width: 520px;
+      margin: 0 auto 14px;
+    }
+
+    .kbd-key {
+      width: 38px;
+      height: 40px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .kbd-key:hover:not(:disabled) {
+      border-color: var(--accent);
+    }
+
+    .kbd-key:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    .kbd-key.hit {
+      background: rgba(34, 197, 94, 0.25);
+      border-color: var(--success);
+      opacity: 1;
+    }
+
+    .kbd-key.miss {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: var(--danger);
+    }
+
+    /* Camp & Nature Trivia */
+    .trivia-box {
+      max-width: 620px;
+      margin: 0 auto;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    .trivia-question {
+      font-size: 1.15rem;
+      font-weight: 600;
+      line-height: 1.45;
+      margin: 0 0 14px;
+    }
+
+    .trivia-options {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .trivia-opt {
+      text-align: left;
+      padding: 13px 15px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 0.96rem;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .trivia-opt:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--bg-card-hover);
+    }
+
+    .trivia-opt.correct {
+      background: rgba(34, 197, 94, 0.22);
+      border-color: var(--success);
+    }
+
+    .trivia-opt.wrong {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: var(--danger);
+    }
+
+    .trivia-feedback {
+      min-height: 24px;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    /* Footer */
+    footer {
+      margin-top: auto;
+      padding-top: 26px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .footer-link-btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .footer-link-btn:hover {
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* Partner Preview Builder Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 590px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .modal-head h3 {
+      margin: 0;
+      font-size: 1.15rem;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .form-field label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
+    .form-field input[type="text"],
+    .form-field input[type="url"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-size: 0.92rem;
+    }
+
+    .logo-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .logo-preview-thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-deep);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      font-size: 22px;
+    }
+
+    .logo-preview-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .file-input-hidden {
+      display: none;
+    }
+
+    .helper-note {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      line-height: 1.35;
+    }
+
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .color-row input[type="color"] {
+      width: 46px;
+      height: 40px;
+      border: none;
+      background: none;
+      cursor: pointer;
+    }
+
+    .export-panel {
+      background: var(--bg-deep);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .export-panel h4 {
+      margin: 0 0 6px;
+      font-size: 0.92rem;
+      color: var(--text-main);
+    }
+
+    .export-panel p {
+      margin: 0 0 12px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .export-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .share-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      word-break: break-all;
+      margin-bottom: 8px;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    @media (max-width: 520px) {
+      .hero {
+        padding: 16px;
+      }
+      .memory-grid {
+        grid-template-columns: repeat(4, minmax(58px, 1fr));
+        gap: 8px;
+      }
+      .mem-card {
+        font-size: 1.6rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="rain-bg" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="hero">
+      <div class="brand-group">
+        <div class="brand-badge" id="brand-icon" aria-hidden="true">🏕️</div>
+        <div class="brand-text">
+          <h1 id="arcade-title">Camp Host Central: Rainy Day Arcade</h1>
+          <div class="brand-meta">
+            <span id="arcade-location">Cabin &amp; RV Rainy Day Hub</span>
+            <span class="sponsor-pill" id="sponsor-badge">Brought to you by Camp Host Central</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button class="btn btn-sm" id="sound-toggle" type="button" aria-pressed="true">🔊 Sound: On</button>
+        <button class="btn btn-sm" id="back-lobby-btn" type="button" style="display:none;">← Arcade Lobby</button>
+      </div>
+    </header>
+
+    <!-- Lobby View -->
+    <main id="lobby-view">
+      <div class="lobby-intro">
+        <p id="arcade-tagline">Stuck inside the camper or cabin? Pick a game below. No downloads, no sign-ups.</p>
+      </div>
+
+      <section class="games-grid" aria-label="Available Arcade Games">
+        <article class="game-card">
+          <div class="game-card-top">
+            <div class="game-icon">🐍</div>
+            <div>
+              <h2>Trail Snake</h2>
+              <p>Guide the trail snake to grab glowing marshmallows. Use arrow keys, swipe, or the on-screen pad.</p>
+            </div>
+          </div>
+          <div class="game-card-footer">
+            <span class="score-chip">Best: <strong id="best-snake">0</strong></span>
+            <button class="btn btn-primary btn-sm" type="button" onclick="openGame('snake')">Play Now</button>
+          </div>
+        </article>
+
+        <article class="game-card">
+          <div class="game-card-top">
+            <div class="game-icon">🃏</div>
+            <div>
+              <h2>Camp Memory Match</h2>
+              <p>Flip cards and match all 8 pairs of camp gear and wildlife in the fewest moves.</p>
+            </div>
+          </div>
+          <div class="game-card-footer">
+            <span class="score-chip">Best Moves: <strong id="best-memory">--</strong></span>
+            <button class="btn btn-primary btn-sm" type="button" onclick="openGame('memory')">Play Now</button>
+          </div>
+        </article>
+
+        <article class="game-card">
+          <div class="game-card-top">
+            <div class="game-icon">⛺</div>
+            <div>
+              <h2>Cabin Tic-Tac-Toe</h2>
+              <p>Quick rounds for two campers passing a phone, or challenge Ranger Bot solo.</p>
+            </div>
+          </div>
+          <div class="game-card-footer">
+            <span class="score-chip">Bot Wins: <strong id="best-ttt">0</strong></span>
+            <button class="btn btn-primary btn-sm" type="button" onclick="openGame('ttt')">Play Now</button>
+          </div>
+        </article>
+
+        <article class="game-card">
+          <div class="game-card-top">
+            <div class="game-icon">🔥</div>
+            <div>
+              <h2>Keep the Fire Alive</h2>
+              <p>Guess the hidden camping word letter by letter before the rain puts out the campfire.</p>
+            </div>
+          </div>
+          <div class="game-card-footer">
+            <span class="score-chip">Best Streak: <strong id="best-fire">0</strong></span>
+            <button class="btn btn-primary btn-sm" type="button" onclick="openGame('fire')">Play Now</button>
+          </div>
+        </article>
+
+        <article class="game-card">
+          <div class="game-card-top">
+            <div class="game-icon">🌲</div>
+            <div>
+              <h2>Camp &amp; Nature Trivia</h2>
+              <p>8 randomized questions per round covering campfire lore, RV life, and the great outdoors.</p>
+            </div>
+          </div>
+          <div class="game-card-footer">
+            <span class="score-chip">Best Score: <strong id="best-trivia">0/8</strong></span>
+            <button class="btn btn-primary btn-sm" type="button" onclick="openGame('trivia')">Play Now</button>
+          </div>
+        </article>
+
+        <!-- Custom Game Extension Slot -->
+        <article class="game-card custom-slot">
+          <div class="game-card-top">
+            <div class="game-icon">🕹️</div>
+            <div>
+              <h2>Custom CHC Game Slot</h2>
+              <p>Ready for your next original browser game (like Campground Defense or Rookie Host RPG). Drop in a link or embed anytime.</p>
+            </div>
+          </div>
+          <div class="game-card-footer">
+            <span class="score-chip">Status: <strong>Expandable</strong></span>
+            <button class="btn btn-sm" type="button" onclick="showCustomSlotInfo()">How to Add</button>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <!-- Active Game Stage -->
+    <section class="stage" id="game-stage" aria-live="polite">
+      <div class="stage-header">
+        <div class="stage-title-wrap">
+          <span id="stage-icon" style="font-size:1.6rem;">🎮</span>
+          <h2 id="stage-title">Game</h2>
+        </div>
+        <button class="btn btn-sm" type="button" onclick="closeGame()">← Back to Lobby</button>
+      </div>
+
+      <!-- 1. Trail Snake -->
+      <div class="game-view" id="view-snake">
+        <div class="hud-bar">
+          <div class="hud-stat">Score:<strong id="snake-score">0</strong></div>
+          <div class="hud-stat">Best:<strong id="snake-high">0</strong></div>
+          <button class="btn btn-primary btn-sm" type="button" onclick="startSnake()">Restart</button>
+        </div>
+        <div class="snake-layout">
+          <canvas id="snake-canvas" width="400" height="400"></canvas>
+          <div class="status-banner" id="snake-status">Use Arrow Keys, WASD, Swipe, or D-Pad to move.</div>
+          <div class="dpad" aria-label="Touch direction controls">
+            <div></div>
+            <button type="button" onclick="setSnakeDir(0, -1)" aria-label="Up">▲</button>
+            <div></div>
+            <button type="button" onclick="setSnakeDir(-1, 0)" aria-label="Left">◀</button>
+            <button type="button" onclick="setSnakeDir(0, 1)" aria-label="Down">▼</button>
+            <button type="button" onclick="setSnakeDir(1, 0)" aria-label="Right">▶</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Camp Memory Match -->
+      <div class="game-view" id="view-memory">
+        <div class="hud-bar">
+          <div class="hud-stat">Moves:<strong id="mem-moves">0</strong></div>
+          <div class="hud-stat">Matches:<strong id="mem-matches">0/8</strong></div>
+          <div class="hud-stat">Best:<strong id="mem-best">--</strong></div>
+          <button class="btn btn-primary btn-sm" type="button" onclick="initMemory()">New Deal</button>
+        </div>
+        <div class="status-banner" id="mem-status">Find all 8 camping pairs.</div>
+        <div class="memory-grid" id="memory-grid"></div>
+      </div>
+
+      <!-- 3. Cabin Tic-Tac-Toe -->
+      <div class="game-view" id="view-ttt">
+        <div class="ttt-controls">
+          <button class="btn btn-sm btn-primary" id="ttt-mode-bot" type="button" onclick="setTttMode('bot')">1P vs Ranger Bot</button>
+          <button class="btn btn-sm" id="ttt-mode-2p" type="button" onclick="setTttMode('2p')">2P Pass &amp; Play</button>
+          <button class="btn btn-sm" type="button" onclick="resetTttBoard()">New Round</button>
+        </div>
+        <div class="hud-bar">
+          <div class="hud-stat">⛺ P1:<strong id="ttt-p1">0</strong></div>
+          <div class="hud-stat">Draws:<strong id="ttt-draw">0</strong></div>
+          <div class="hud-stat" id="ttt-p2-label">🔥 Bot:<strong id="ttt-p2">0</strong></div>
+        </div>
+        <div class="status-banner" id="ttt-status">Your turn (⛺)</div>
+        <div class="ttt-board" id="ttt-board"></div>
+      </div>
+
+      <!-- 4. Keep the Fire Alive -->
+      <div class="game-view" id="view-fire">
+        <div class="hud-bar">
+          <div class="hud-stat">Streak:<strong id="fire-streak">0</strong></div>
+          <div class="hud-stat">Best Streak:<strong id="fire-best">0</strong></div>
+          <div class="hud-stat">Flame Left:<strong id="fire-lives">6/6</strong></div>
+          <button class="btn btn-primary btn-sm" type="button" onclick="nextFireWord()">New Word</button>
+        </div>
+        <div class="fire-stage">
+          <div class="fire-visual" id="fire-visual" aria-hidden="true"></div>
+          <div class="hint-box" id="fire-hint">Category: Camp Gear</div>
+          <div class="word-slots" id="fire-word"></div>
+          <div class="status-banner" id="fire-status">Pick a letter to keep the fire burning.</div>
+          <div class="kbd-grid" id="fire-kbd"></div>
+        </div>
+      </div>
+
+      <!-- 5. Camp & Nature Trivia -->
+      <div class="game-view" id="view-trivia">
+        <div class="hud-bar">
+          <div class="hud-stat">Question:<strong id="trivia-qnum">1/8</strong></div>
+          <div class="hud-stat">Score:<strong id="trivia-score">0</strong></div>
+          <div class="hud-stat">Best:<strong id="trivia-best">0/8</strong></div>
+          <button class="btn btn-primary btn-sm" type="button" onclick="startTrivia()">New Round</button>
+        </div>
+        <div class="trivia-box">
+          <div class="progress-track"><div class="progress-fill" id="trivia-progress"></div></div>
+          <p class="trivia-question" id="trivia-question"></p>
+          <div class="trivia-options" id="trivia-options"></div>
+          <div class="trivia-feedback" id="trivia-feedback"></div>
+          <div style="text-align:right;">
+            <button class="btn btn-primary btn-sm" id="trivia-next-btn" type="button" style="display:none;" onclick="nextTriviaQuestion()">Next Question →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div id="footer-copy">Powered by Camp Host Central. Single-file Rainy Day Arcade template.</div>
+      <button class="footer-link-btn" type="button" onclick="openBuilder()">⚙️ Campground Partner Mode / Preview Builder</button>
+    </footer>
+  </div>
+
+  <!-- Partner Preview Builder Modal -->
+  <div class="modal-backdrop" id="builder-modal" role="dialog" aria-modal="true" aria-labelledby="builder-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="builder-title">Campground Partner Mode &amp; Export Builder</h3>
+        <button class="btn btn-sm" type="button" onclick="closeBuilder()">✕ Close</button>
+      </div>
+
+      <p style="margin:0 0 12px; color:var(--text-muted); font-size:0.86rem;">
+        Customize a campground's name, colors, and logo, then copy the Google Sites embed code or download their standalone HTML file.
+      </p>
+
+      <div class="preset-row">
+        <button class="btn btn-sm" type="button" onclick="applyPreset('chc')">Camp Host Central</button>
+        <button class="btn btn-sm" type="button" onclick="applyPreset('honeycomb')">Honeycomb Campground</button>
+        <button class="btn btn-sm" type="button" onclick="applyPreset('barton')">Barton Springs Campground</button>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="cfg-park">Campground Name (leave blank for CHC master template)</label>
+          <input id="cfg-park" type="text" placeholder="e.g., Honeycomb Campground" oninput="updateBuilderPreview()" />
+        </div>
+
+        <div class="form-field">
+          <label for="cfg-logo-url">Campground Logo (Optional URL or Upload Image)</label>
+          <div class="logo-controls">
+            <div class="logo-preview-thumb" id="logo-preview-thumb" title="Logo preview">🏕️</div>
+            <input id="cfg-logo-url" type="text" style="flex:1; min-width:180px;" placeholder="Paste logo image URL or upload file..." oninput="updateBuilderPreview()" />
+            <input id="cfg-logo-file" class="file-input-hidden" type="file" accept="image/*" onchange="handleLogoFileUpload(event)" />
+            <button class="btn btn-sm" type="button" onclick="document.getElementById('cfg-logo-file').click()">📁 Upload Logo</button>
+            <button class="btn btn-sm" type="button" id="clear-logo-btn" style="display:none;" onclick="clearLogo()">✕ Remove</button>
+          </div>
+          <div class="helper-note" id="logo-helper-note">
+            Uploaded logos are embedded directly inside the exported HTML file so campgrounds do not need separate image hosting.
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="cfg-location">Location / Subtitle</label>
+          <input id="cfg-location" type="text" placeholder="e.g., Lake Guntersville, AL" oninput="updateBuilderPreview()" />
+        </div>
+
+        <div class="form-field">
+          <label for="cfg-tagline">Welcome Tagline</label>
+          <input id="cfg-tagline" type="text" placeholder="Stuck inside the camper or cabin? Pick a game below." oninput="updateBuilderPreview()" />
+        </div>
+
+        <div class="form-field">
+          <label for="cfg-color">Accent Color</label>
+          <div class="color-row">
+            <input id="cfg-color" type="color" value="#d97706" oninput="syncColorInput('picker')" />
+            <input id="cfg-color-hex" type="text" value="#d97706" oninput="syncColorInput('text')" />
+          </div>
+        </div>
+      </div>
+
+      <div class="export-panel">
+        <h4>Google Sites &amp; Standalone Export</h4>
+        <p>
+          For a campground's Google Site: copy the embed code below, open their Google Site, click <strong>Insert &gt; Embed &gt; Embed code</strong>, paste it in, and stretch the box to full width.
+        </p>
+        <div class="export-buttons">
+          <button class="btn btn-primary btn-sm" type="button" id="copy-embed-btn" onclick="copyGoogleSitesCode()">📋 Copy Google Sites Embed Code</button>
+          <button class="btn btn-sm" type="button" onclick="downloadStandaloneHtml()">⬇️ Download Standalone HTML</button>
+        </div>
+
+        <div class="form-field" style="margin-top:10px;">
+          <label for="cfg-base-url">Optional Hosted Base URL (only needed if hosting one shared file with URL parameters)</label>
+          <input id="cfg-base-url" type="url" placeholder="https://example.com/arcade.html" oninput="updateShareUrlBox()" />
+        </div>
+        <div class="share-box" id="share-url-box"></div>
+        <button class="btn btn-sm" type="button" id="copy-url-btn" onclick="copyShareUrl()">🔗 Copy Parameter URL</button>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-sm" type="button" onclick="resetToDefaultConfig()">Reset Default</button>
+        <button class="btn btn-sm" type="button" onclick="closeBuilder()">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ============================================================
+       WHITE-LABEL BRANDING CONFIGURATION
+       Edit DEFAULT_CONFIG to hard-code a dedicated campground page,
+       or pass URL parameters:
+       ?park=Honeycomb&location=Lake+Guntersville,+AL&color=%23d97706&logo=https://...
+       ============================================================ */
+    const DEFAULT_CONFIG = {
+      park: "", // Leave blank for Camp Host Central master template
+      location: "Cabin & RV Rainy Day Hub",
+      tagline: "Stuck inside the camper or cabin? Pick a game below. No downloads, no sign-ups.",
+      color: "#d97706",
+      logo: "", // Optional image URL or embedded data:image/... URI
+      sponsor: "Camp Host Central"
+    };
+
+    const PRESETS = {
+      chc: {
+        park: "",
+        location: "Cabin & RV Rainy Day Hub",
+        tagline: "Stuck inside the camper or cabin? Pick a game below. No downloads, no sign-ups.",
+        color: "#d97706",
+        logo: ""
+      },
+      honeycomb: {
+        park: "Honeycomb Campground",
+        location: "Lake Guntersville, AL",
+        tagline: "Rainy day on Lake Guntersville? Kick back in the camper and play a few rounds.",
+        color: "#d97706",
+        logo: ""
+      },
+      barton: {
+        park: "Barton Springs Campground",
+        location: "Normandy, TN",
+        tagline: "Waiting out the rain? Challenge the family to classic cabin games right here.",
+        color: "#059669",
+        logo: ""
+      }
+    };
+
+    let activeConfig = { ...DEFAULT_CONFIG };
+
+    function hexToRgba(hex, alpha) {
+      const clean = hex.replace("#", "").trim();
+      if (!/^[0-9a-fA-F]{6}$/.test(clean)) return `rgba(217, 119, 6, ${alpha})`;
+      const r = parseInt(clean.substring(0, 2), 16);
+      const g = parseInt(clean.substring(2, 4), 16);
+      const b = parseInt(clean.substring(4, 6), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function isSafeLogoSrc(src) {
+      if (!src || typeof src !== "string") return false;
+      const trimmed = src.trim();
+      return /^https?:\/\//i.test(trimmed) || /^data:image\/(png|jpeg|jpg|gif|webp|svg\+xml);base64,/i.test(trimmed);
+    }
+
+    function renderBrandBadge(logoSrc, parkName) {
+      const badge = document.getElementById("brand-icon");
+      badge.innerHTML = "";
+      if (isSafeLogoSrc(logoSrc)) {
+        badge.classList.add("has-logo");
+        const img = document.createElement("img");
+        img.src = logoSrc.trim();
+        img.alt = parkName ? `${parkName} logo` : "Campground logo";
+        img.onerror = () => {
+          badge.classList.remove("has-logo");
+          badge.textContent = "🏕️";
+        };
+        badge.appendChild(img);
+      } else {
+        badge.classList.remove("has-logo");
+        badge.textContent = "🏕️";
+      }
+    }
+
+    function loadConfigFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const park = params.get("park");
+      const location = params.get("location");
+      const tagline = params.get("tagline");
+      const color = params.get("color");
+      const logo = params.get("logo");
+
+      activeConfig = {
+        ...DEFAULT_CONFIG,
+        park: park !== null ? park.trim() : DEFAULT_CONFIG.park,
+        location: location !== null && location.trim() ? location.trim() : DEFAULT_CONFIG.location,
+        tagline: tagline !== null && tagline.trim() ? tagline.trim() : DEFAULT_CONFIG.tagline,
+        color: color && /^#[0-9a-fA-F]{6}$/.test(color.trim()) ? color.trim() : DEFAULT_CONFIG.color,
+        logo: logo !== null && isSafeLogoSrc(logo) ? logo.trim() : DEFAULT_CONFIG.logo
+      };
+      applyBranding(activeConfig);
+    }
+
+    function applyBranding(cfg) {
+      const root = document.documentElement;
+      root.style.setProperty("--accent", cfg.color);
+      root.style.setProperty("--accent-soft", hexToRgba(cfg.color, 0.18));
+      root.style.setProperty("--accent-glow", hexToRgba(cfg.color, 0.36));
+
+      renderBrandBadge(cfg.logo, cfg.park);
+
+      const titleEl = document.getElementById("arcade-title");
+      const locEl = document.getElementById("arcade-location");
+      const badgeEl = document.getElementById("sponsor-badge");
+      const tagEl = document.getElementById("arcade-tagline");
+      const footerEl = document.getElementById("footer-copy");
+
+      if (cfg.park) {
+        const possessive = cfg.park.endsWith("s") ? `${cfg.park}'` : `${cfg.park}'s`;
+        const fullTitle = `${possessive} Rainy Day Arcade`;
+        titleEl.textContent = fullTitle;
+        document.title = `${fullTitle} | ${cfg.sponsor}`;
+        badgeEl.textContent = `Brought to you by ${cfg.sponsor}`;
+        footerEl.textContent = `${fullTitle}, brought to you by ${cfg.sponsor}.`;
+      } else {
+        const fullTitle = `${cfg.sponsor}: Rainy Day Arcade`;
+        titleEl.textContent = fullTitle;
+        document.title = fullTitle;
+        badgeEl.textContent = "Official White-Label Template";
+        footerEl.textContent = `Powered by ${cfg.sponsor}. Single-file Rainy Day Arcade template.`;
+      }
+
+      locEl.textContent = cfg.location || DEFAULT_CONFIG.location;
+      tagEl.textContent = cfg.tagline || DEFAULT_CONFIG.tagline;
+    }
+
+    /* ============================================================
+       WEB AUDIO RETRO SOUND EFFECTS (MUTEABLE)
+       ============================================================ */
+    let soundEnabled = localStorage.getItem("chc_arcade_sound") !== "off";
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration = 0.08, type = "triangle", volume = 0.08) {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      gain.gain.setValueAtTime(volume, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + duration);
+    }
+
+    function sfxClick() { playTone(420, 0.045, "sine", 0.06); }
+    function sfxGood() {
+      playTone(523.25, 0.07, "triangle", 0.08);
+      setTimeout(() => playTone(659.25, 0.09, "triangle", 0.08), 65);
+    }
+    function sfxWin() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+        setTimeout(() => playTone(f, 0.11, "triangle", 0.09), idx * 80);
+      });
+    }
+    function sfxBad() {
+      playTone(220, 0.12, "sawtooth", 0.07);
+      setTimeout(() => playTone(165, 0.16, "sawtooth", 0.07), 100);
+    }
+
+    const soundToggleBtn = document.getElementById("sound-toggle");
+    function renderSoundButton() {
+      soundToggleBtn.textContent = soundEnabled ? "🔊 Sound: On" : "🔇 Sound: Off";
+      soundToggleBtn.setAttribute("aria-pressed", String(soundEnabled));
+    }
+    soundToggleBtn.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      localStorage.setItem("chc_arcade_sound", soundEnabled ? "on" : "off");
+      renderSoundButton();
+      if (soundEnabled) sfxClick();
+    });
+    renderSoundButton();
+
+    /* ============================================================
+       HIGH SCORE STORAGE
+       ============================================================ */
+    function getBest(key, fallback = 0) {
+      const raw = localStorage.getItem("chc_arcade_" + key);
+      if (raw === null) return fallback;
+      const n = Number(raw);
+      return Number.isNaN(n) ? fallback : n;
+    }
+
+    function setBest(key, value) {
+      localStorage.setItem("chc_arcade_" + key, String(value));
+      refreshLobbyScores();
+    }
+
+    function refreshLobbyScores() {
+      document.getElementById("best-snake").textContent = getBest("snake", 0);
+      const bestMem = getBest("memory", 0);
+      document.getElementById("best-memory").textContent = bestMem > 0 ? bestMem : "--";
+      document.getElementById("best-ttt").textContent = getBest("ttt_bot_wins", 0);
+      document.getElementById("best-fire").textContent = getBest("fire_streak", 0);
+      document.getElementById("best-trivia").textContent = `${getBest("trivia", 0)}/8`;
+    }
+
+    /* ============================================================
+       NAVIGATION BETWEEN LOBBY & GAMES
+       ============================================================ */
+    let currentGame = null;
+    const GAME_META = {
+      snake: { title: "Trail Snake", icon: "🐍" },
+      memory: { title: "Camp Memory Match", icon: "🃏" },
+      ttt: { title: "Cabin Tic-Tac-Toe", icon: "⛺" },
+      fire: { title: "Keep the Fire Alive", icon: "🔥" },
+      trivia: { title: "Camp & Nature Trivia", icon: "🌲" }
+    };
+
+    function openGame(gameId) {
+      sfxClick();
+      stopSnakeLoop();
+      currentGame = gameId;
+      document.getElementById("lobby-view").style.display = "none";
+      document.getElementById("game-stage").classList.add("active");
+      document.getElementById("back-lobby-btn").style.display = "inline-flex";
+
+      document.getElementById("stage-title").textContent = GAME_META[gameId].title;
+      document.getElementById("stage-icon").textContent = GAME_META[gameId].icon;
+
+      document.querySelectorAll(".game-view").forEach(v => v.classList.remove("active"));
+      document.getElementById("view-" + gameId).classList.add("active");
+
+      if (gameId === "snake") startSnake();
+      if (gameId === "memory") initMemory();
+      if (gameId === "ttt") initTtt();
+      if (gameId === "fire") initFireGame();
+      if (gameId === "trivia") startTrivia();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function closeGame() {
+      sfxClick();
+      stopSnakeLoop();
+      currentGame = null;
+      document.getElementById("game-stage").classList.remove("active");
+      document.getElementById("lobby-view").style.display = "block";
+      document.getElementById("back-lobby-btn").style.display = "none";
+      refreshLobbyScores();
+    }
+
+    document.getElementById("back-lobby-btn").addEventListener("click", closeGame);
+
+    function showCustomSlotInfo() {
+      sfxClick();
+      alert("To add your own custom HTML5 game later, duplicate a .game-card block in this file and point its button to your hosted game URL or embed it in a new .game-view section.");
+    }
+
+    /* ============================================================
+       GAME 1: TRAIL SNAKE
+       ============================================================ */
+    const snakeCanvas = document.getElementById("snake-canvas");
+    const snakeCtx = snakeCanvas.getContext("2d");
+    const GRID_SIZE = 20;
+    const CELL_PX = snakeCanvas.width / GRID_SIZE;
+    let snakeBody = [];
+    let snakeDir = { x: 1, y: 0 };
+    let snakeNextDir = { x: 1, y: 0 };
+    let snakeFood = { x: 12, y: 10 };
+    let snakeScore = 0;
+    let snakeTimer = null;
+    let snakeAlive = false;
+
+    function stopSnakeLoop() {
+      if (snakeTimer) {
+        clearInterval(snakeTimer);
+        snakeTimer = null;
+      }
+    }
+
+    function placeSnakeFood() {
+      let valid = false;
+      while (!valid) {
+        snakeFood = {
+          x: Math.floor(Math.random() * GRID_SIZE),
+          y: Math.floor(Math.random() * GRID_SIZE)
+        };
+        valid = !snakeBody.some(seg => seg.x === snakeFood.x && seg.y === snakeFood.y);
+      }
+    }
+
+    function startSnake() {
+      stopSnakeLoop();
+      snakeBody = [
+        { x: 8, y: 10 },
+        { x: 7, y: 10 },
+        { x: 6, y: 10 }
+      ];
+      snakeDir = { x: 1, y: 0 };
+      snakeNextDir = { x: 1, y: 0 };
+      snakeScore = 0;
+      snakeAlive = true;
+      placeSnakeFood();
+      document.getElementById("snake-score").textContent = "0";
+      document.getElementById("snake-high").textContent = getBest("snake", 0);
+      document.getElementById("snake-status").textContent = "Collect glowing marshmallows along the trail!";
+      drawSnake();
+      snakeTimer = setInterval(stepSnake, 130);
+    }
+
+    function setSnakeDir(dx, dy) {
+      if (!snakeAlive) return;
+      if (dx === -snakeDir.x && dy === -snakeDir.y) return;
+      snakeNextDir = { x: dx, y: dy };
+    }
+
+    function stepSnake() {
+      if (!snakeAlive) return;
+      snakeDir = { ...snakeNextDir };
+      const head = {
+        x: snakeBody[0].x + snakeDir.x,
+        y: snakeBody[0].y + snakeDir.y
+      };
+
+      const hitWall = head.x < 0 || head.x >= GRID_SIZE || head.y < 0 || head.y >= GRID_SIZE;
+      const hitSelf = snakeBody.some(seg => seg.x === head.x && seg.y === head.y);
+
+      if (hitWall || hitSelf) {
+        snakeAlive = false;
+        stopSnakeLoop();
+        sfxBad();
+        document.getElementById("snake-status").textContent = `Trail ended! Final score: ${snakeScore}. Tap Restart to play again.`;
+        drawSnake();
+        return;
+      }
+
+      snakeBody.unshift(head);
+      if (head.x === snakeFood.x && head.y === snakeFood.y) {
+        snakeScore += 10;
+        sfxGood();
+        document.getElementById("snake-score").textContent = snakeScore;
+        if (snakeScore > getBest("snake", 0)) {
+          setBest("snake", snakeScore);
+          document.getElementById("snake-high").textContent = snakeScore;
+        }
+        placeSnakeFood();
+      } else {
+        snakeBody.pop();
+      }
+      drawSnake();
+    }
+
+    function drawSnake() {
+      snakeCtx.fillStyle = "#0d1814";
+      snakeCtx.fillRect(0, 0, snakeCanvas.width, snakeCanvas.height);
+
+      // Subtle trail grid
+      snakeCtx.strokeStyle = "rgba(255,255,255,0.035)";
+      snakeCtx.lineWidth = 1;
+      for (let i = 1; i < GRID_SIZE; i++) {
+        snakeCtx.beginPath();
+        snakeCtx.moveTo(i * CELL_PX, 0);
+        snakeCtx.lineTo(i * CELL_PX, snakeCanvas.height);
+        snakeCtx.stroke();
+        snakeCtx.beginPath();
+        snakeCtx.moveTo(0, i * CELL_PX);
+        snakeCtx.lineTo(snakeCanvas.width, i * CELL_PX);
+        snakeCtx.stroke();
+      }
+
+      // Food (glowing campfire marshmallow)
+      const fx = snakeFood.x * CELL_PX + CELL_PX / 2;
+      const fy = snakeFood.y * CELL_PX + CELL_PX / 2;
+      snakeCtx.fillStyle = activeConfig.color || "#d97706";
+      snakeCtx.beginPath();
+      snakeCtx.arc(fx, fy, CELL_PX * 0.42, 0, Math.PI * 2);
+      snakeCtx.fill();
+      snakeCtx.fillStyle = "#fff7ed";
+      snakeCtx.beginPath();
+      snakeCtx.arc(fx, fy, CELL_PX * 0.24, 0, Math.PI * 2);
+      snakeCtx.fill();
+
+      // Snake segments
+      snakeBody.forEach((seg, index) => {
+        snakeCtx.fillStyle = index === 0 ? "#4ade80" : "#22c55e";
+        const pad = index === 0 ? 1.5 : 2.5;
+        snakeCtx.fillRect(
+          seg.x * CELL_PX + pad,
+          seg.y * CELL_PX + pad,
+          CELL_PX - pad * 2,
+          CELL_PX - pad * 2
+        );
+      });
+    }
+
+    // Touch swipe for Snake
+    let touchStartX = 0;
+    let touchStartY = 0;
+    snakeCanvas.addEventListener("touchstart", (e) => {
+      const t = e.touches[0];
+      touchStartX = t.clientX;
+      touchStartY = t.clientY;
+    }, { passive: true });
+
+    snakeCanvas.addEventListener("touchend", (e) => {
+      const t = e.changedTouches[0];
+      const dx = t.clientX - touchStartX;
+      const dy = t.clientY - touchStartY;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        setSnakeDir(dx > 0 ? 1 : -1, 0);
+      } else {
+        setSnakeDir(0, dy > 0 ? 1 : -1);
+      }
+    }, { passive: true });
+
+    /* ============================================================
+       GAME 2: CAMP MEMORY MATCH
+       ============================================================ */
+    const MEMORY_ICONS = ["⛺", "🔥", "🌲", "🔦", "🧭", "🎒", "🛶", "🦉"];
+    let memDeck = [];
+    let memFlipped = [];
+    let memLocked = false;
+    let memMoves = 0;
+    let memMatches = 0;
+
+    function initMemory() {
+      memDeck = [...MEMORY_ICONS, ...MEMORY_ICONS]
+        .sort(() => Math.random() - 0.5)
+        .map((icon, idx) => ({ id: idx, icon, flipped: false, matched: false }));
+      memFlipped = [];
+      memLocked = false;
+      memMoves = 0;
+      memMatches = 0;
+      document.getElementById("mem-moves").textContent = "0";
+      document.getElementById("mem-matches").textContent = "0/8";
+      const best = getBest("memory", 0);
+      document.getElementById("mem-best").textContent = best > 0 ? best : "--";
+      document.getElementById("mem-status").textContent = "Find all 8 camping pairs.";
+      renderMemoryGrid();
+    }
+
+    function renderMemoryGrid() {
+      const grid = document.getElementById("memory-grid");
+      grid.innerHTML = "";
+      memDeck.forEach((card, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "mem-card" + (card.flipped ? " flipped" : "") + (card.matched ? " matched" : "");
+        btn.textContent = (card.flipped || card.matched) ? card.icon : "❔";
+        btn.setAttribute("aria-label", (card.flipped || card.matched) ? card.icon : "Hidden card");
+        btn.onclick = () => flipMemoryCard(idx);
+        grid.appendChild(btn);
+      });
+    }
+
+    function flipMemoryCard(idx) {
+      if (memLocked) return;
+      const card = memDeck[idx];
+      if (card.flipped || card.matched) return;
+
+      sfxClick();
+      card.flipped = true;
+      memFlipped.push(idx);
+      renderMemoryGrid();
+
+      if (memFlipped.length === 2) {
+        memMoves += 1;
+        document.getElementById("mem-moves").textContent = memMoves;
+        const [aIdx, bIdx] = memFlipped;
+        const cardA = memDeck[aIdx];
+        const cardB = memDeck[bIdx];
+
+        if (cardA.icon === cardB.icon) {
+          cardA.matched = true;
+          cardB.matched = true;
+          memFlipped = [];
+          memMatches += 1;
+          document.getElementById("mem-matches").textContent = `${memMatches}/8`;
+          sfxGood();
+          renderMemoryGrid();
+
+          if (memMatches === MEMORY_ICONS.length) {
+            sfxWin();
+            const prevBest = getBest("memory", 0);
+            if (prevBest === 0 || memMoves < prevBest) {
+              setBest("memory", memMoves);
+              document.getElementById("mem-best").textContent = memMoves;
+              document.getElementById("mem-status").textContent = `Camp Champion! Matched all pairs in ${memMoves} moves (New Best!).`;
+            } else {
+              document.getElementById("mem-status").textContent = `Nice work! All pairs cleared in ${memMoves} moves.`;
+            }
+          }
+        } else {
+          memLocked = true;
+          setTimeout(() => {
+            cardA.flipped = false;
+            cardB.flipped = false;
+            memFlipped = [];
+            memLocked = false;
+            renderMemoryGrid();
+          }, 720);
+        }
+      }
+    }
+
+    /* ============================================================
+       GAME 3: CABIN TIC-TAC-TOE (2P PASS & PLAY OR VS RANGER BOT)
+       ============================================================ */
+    let tttMode = "bot";
+    let tttBoard = Array(9).fill("");
+    let tttTurn = "X";
+    let tttOver = false;
+    let tttScores = { X: 0, O: 0, D: 0 };
+    const TTT_WINS = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+
+    function initTtt() {
+      resetTttBoard();
+      updateTttHud();
+    }
+
+    function setTttMode(mode) {
+      sfxClick();
+      tttMode = mode;
+      tttScores = { X: 0, O: 0, D: 0 };
+      document.getElementById("ttt-mode-bot").classList.toggle("btn-primary", mode === "bot");
+      document.getElementById("ttt-mode-2p").classList.toggle("btn-primary", mode === "2p");
+      document.getElementById("ttt-p2-label").innerHTML = mode === "bot"
+        ? `🔥 Bot:<strong id="ttt-p2">0</strong>`
+        : `🔥 P2:<strong id="ttt-p2">0</strong>`;
+      resetTttBoard();
+      updateTttHud();
+    }
+
+    function resetTttBoard() {
+      tttBoard = Array(9).fill("");
+      tttTurn = "X";
+      tttOver = false;
+      document.getElementById("ttt-status").textContent = tttMode === "bot" ? "Your turn (⛺)" : "Player 1's turn (⛺)";
+      renderTttBoard();
+    }
+
+    function updateTttHud() {
+      document.getElementById("ttt-p1").textContent = tttScores.X;
+      document.getElementById("ttt-draw").textContent = tttScores.D;
+      document.getElementById("ttt-p2").textContent = tttScores.O;
+    }
+
+    function checkTttWinner(board) {
+      for (const line of TTT_WINS) {
+        const [a, b, c] = line;
+        if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+          return { winner: board[a], line };
+        }
+      }
+      if (board.every(cell => cell !== "")) return { winner: "D", line: [] };
+      return null;
+    }
+
+    function renderTttBoard(winLine = []) {
+      const container = document.getElementById("ttt-board");
+      container.innerHTML = "";
+      tttBoard.forEach((val, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "ttt-cell" + (winLine.includes(idx) ? " win" : "");
+        btn.textContent = val === "X" ? "⛺" : val === "O" ? "🔥" : "";
+        btn.disabled = tttOver || val !== "";
+        btn.onclick = () => playTttCell(idx);
+        container.appendChild(btn);
+      });
+    }
+
+    function playTttCell(idx) {
+      if (tttOver || tttBoard[idx]) return;
+      sfxClick();
+      tttBoard[idx] = tttTurn;
+      const result = checkTttWinner(tttBoard);
+      if (result) {
+        finishTttRound(result);
+        return;
+      }
+
+      tttTurn = tttTurn === "X" ? "O" : "X";
+      renderTttBoard();
+
+      if (tttMode === "bot" && tttTurn === "O") {
+        document.getElementById("ttt-status").textContent = "Ranger Bot is thinking...";
+        setTimeout(runRangerBotMove, 360);
+      } else {
+        document.getElementById("ttt-status").textContent = tttTurn === "X"
+          ? (tttMode === "bot" ? "Your turn (⛺)" : "Player 1's turn (⛺)")
+          : "Player 2's turn (🔥)";
+      }
+    }
+
+    function runRangerBotMove() {
+      if (tttOver) return;
+      const empty = tttBoard.map((v, i) => v === "" ? i : -1).filter(i => i !== -1);
+      if (!empty.length) return;
+
+      let choice = findStrategicMove("O");
+      if (choice === -1) choice = findStrategicMove("X");
+      if (choice === -1 && tttBoard[4] === "") choice = 4;
+      if (choice === -1) {
+        const corners = [0, 2, 6, 8].filter(i => tttBoard[i] === "");
+        choice = corners.length ? corners[Math.floor(Math.random() * corners.length)] : empty[Math.floor(Math.random() * empty.length)];
+      }
+
+      tttBoard[choice] = "O";
+      sfxClick();
+      const result = checkTttWinner(tttBoard);
+      if (result) {
+        finishTttRound(result);
+      } else {
+        tttTurn = "X";
+        document.getElementById("ttt-status").textContent = "Your turn (⛺)";
+        renderTttBoard();
+      }
+    }
+
+    function findStrategicMove(mark) {
+      for (const [a, b, c] of TTT_WINS) {
+        const vals = [tttBoard[a], tttBoard[b], tttBoard[c]];
+        if (vals.filter(v => v === mark).length === 2 && vals.includes("")) {
+          return [a, b, c][vals.indexOf("")];
+        }
+      }
+      return -1;
+    }
+
+    function finishTttRound(result) {
+      tttOver = true;
+      renderTttBoard(result.line);
+      if (result.winner === "D") {
+        tttScores.D += 1;
+        document.getElementById("ttt-status").textContent = "It's a tie! Tap New Round.";
+      } else if (result.winner === "X") {
+        tttScores.X += 1;
+        sfxWin();
+        if (tttMode === "bot") {
+          setBest("ttt_bot_wins", getBest("ttt_bot_wins", 0) + 1);
+          document.getElementById("ttt-status").textContent = "You beat Ranger Bot! (⛺)";
+        } else {
+          document.getElementById("ttt-status").textContent = "Player 1 wins! (⛺)";
+        }
+      } else {
+        tttScores.O += 1;
+        if (tttMode === "bot") {
+          sfxBad();
+          document.getElementById("ttt-status").textContent = "Ranger Bot takes this round! (🔥)";
+        } else {
+          sfxWin();
+          document.getElementById("ttt-status").textContent = "Player 2 wins! (🔥)";
+        }
+      }
+      updateTttHud();
+    }
+
+    /* ============================================================
+       GAME 4: KEEP THE FIRE ALIVE (50 CAMPING WORDS)
+       ============================================================ */
+    const CAMP_WORDS = [
+      { word: "CAMPFIRE", hint: "Warm gathering spot at night" },
+      { word: "MARSHMALLOW", hint: "Toasted on a stick for s'mores" },
+      { word: "LANTERN", hint: "Lights up the picnic table after dark" },
+      { word: "TRAILHEAD", hint: "Where a hike begins" },
+      { word: "COMPASS", hint: "Points north when exploring" },
+      { word: "HAMMOCK", hint: "Strung between two sturdy trees" },
+      { word: "BACKPACK", hint: "Carries snacks, water, and gear" },
+      { word: "KAYAK", hint: "Small paddle boat for lakes and rivers" },
+      { word: "BINOCULARS", hint: "Used for spotting birds and wildlife" },
+      { word: "FIREWOOD", hint: "Buy it where you burn it" },
+      { word: "PINECONE", hint: "Falls from evergreen trees" },
+      { word: "SLEEPING BAG", hint: "Keeps you cozy inside the tent" },
+      { word: "PICNIC TABLE", hint: "Standard dining spot at every site" },
+      { word: "FLASHLIGHT", hint: "Handy for late-night bathhouse trips" },
+      { word: "RACCOON", hint: "Masked nighttime cooler bandit" },
+      { word: "CHIPMUNK", hint: "Striped little visitor scurrying near camp" },
+      { word: "WATERFALL", hint: "Scenic stop along mountain trails" },
+      { word: "STARGAZING", hint: "Best away from city lights" },
+      { word: "RAINFLY", hint: "Keeps your tent dry in a downpour" },
+      { word: "BUG SPRAY", hint: "Essential defense against mosquitoes" },
+      { word: "CAST IRON", hint: "Heavy skillet built for open flames" },
+      { word: "CANTEEN", hint: "Classic trail water container" },
+      { word: "WOODPECKER", hint: "Drums loudly on tree trunks" },
+      { word: "CAMPER", hint: "Home on wheels at the RV pedestal" },
+      { word: "FIREFLIES", hint: "Glowing summer evening beetles" },
+      { word: "AWNING", hint: "Shade that rolls out from the side of the RV" },
+      { word: "SCREEN ROOM", hint: "Bug-free dining space beside the camper" },
+      { word: "LEVELING BLOCKS", hint: "Stacked under the tires to level the rig" },
+      { word: "SEWER HOSE", hint: "The one job nobody volunteers for" },
+      { word: "DUMP STATION", hint: "Last stop before heading home" },
+      { word: "FIRE RING", hint: "Metal circle that holds the campfire" },
+      { word: "GRAVEL PAD", hint: "Crunchy parking spot at your site" },
+      { word: "BATHHOUSE", hint: "Showers and sinks a short walk away" },
+      { word: "QUIET HOURS", hint: "Posted time when the whole park settles down" },
+      { word: "TRAIL MIX", hint: "Salty-sweet fuel in every hiker's pocket" },
+      { word: "MOSQUITO", hint: "Uninvited guest at every summer cookout" },
+      { word: "WOODPILE", hint: "Stack it high before the cold snap" },
+      { word: "HEADLAMP", hint: "Hands-free light worn on your forehead" },
+      { word: "RAIN BOOTS", hint: "Mud-season footwear waiting by the door" },
+      { word: "COOLER", hint: "Keeps the drinks cold all weekend" },
+      { word: "FISHING ROD", hint: "Leaned against the dock rail at dawn" },
+      { word: "LIFE JACKET", hint: "Required gear before the boat leaves shore" },
+      { word: "SUNSCREEN", hint: "Reapply it after every swim" },
+      { word: "THERMOS", hint: "Keeps coffee hot on a cold morning round" },
+      { word: "POCKET KNIFE", hint: "Small blade every camp host carries" },
+      { word: "FIRST AID KIT", hint: "Bandages and basics for small scrapes" },
+      { word: "WHEEL CHOCKS", hint: "Wedges that keep the trailer from rolling" },
+      { word: "HITCH", hint: "Where the trailer meets the truck" },
+      { word: "GENERATOR", hint: "Backup power for off-grid camping" },
+      { word: "SOLAR PANEL", hint: "Quiet power straight from the sun" }
+    ];
+
+    let fireItem = null;
+    let fireGuessed = new Set();
+    let fireWrong = 0;
+    const FIRE_MAX_WRONG = 6;
+    let fireStreak = 0;
+    let fireOver = false;
+
+    function initFireGame() {
+      fireStreak = 0;
+      document.getElementById("fire-streak").textContent = "0";
+      document.getElementById("fire-best").textContent = getBest("fire_streak", 0);
+      nextFireWord();
+    }
+
+    function nextFireWord() {
+      fireItem = CAMP_WORDS[Math.floor(Math.random() * CAMP_WORDS.length)];
+      fireGuessed = new Set();
+      fireWrong = 0;
+      fireOver = false;
+      document.getElementById("fire-hint").textContent = `Hint: ${fireItem.hint}`;
+      document.getElementById("fire-status").textContent = "Pick a letter to keep the fire burning.";
+      renderFireState();
+    }
+
+    function renderFireSvg(livesLeft) {
+      const scale = Math.max(0.15, livesLeft / FIRE_MAX_WRONG);
+      const flameOpacity = livesLeft > 0 ? 1 : 0.15;
+      return `
+        <svg viewBox="0 0 120 110" width="118" height="108">
+          <g transform="translate(60, 72) scale(${scale}) translate(-60, -72)" opacity="${flameOpacity}">
+            <path d="M60 12 C78 36, 88 52, 82 72 C78 84, 42 84, 38 72 C32 52, 42 36, 60 12 Z" fill="#f97316"/>
+            <path d="M60 32 C70 48, 74 58, 70 72 C67 79, 53 79, 50 72 C46 58, 50 48, 60 32 Z" fill="#facc15"/>
+          </g>
+          <rect x="26" y="76" width="68" height="11" rx="5" fill="#7c4a27" transform="rotate(10 60 81)"/>
+          <rect x="26" y="76" width="68" height="11" rx="5" fill="#5c351a" transform="rotate(-10 60 81)"/>
+        </svg>
+      `;
+    }
+
+    function renderFireState() {
+      const livesLeft = FIRE_MAX_WRONG - fireWrong;
+      document.getElementById("fire-lives").textContent = `${livesLeft}/${FIRE_MAX_WRONG}`;
+      document.getElementById("fire-visual").innerHTML = renderFireSvg(livesLeft);
+
+      const wordWrap = document.getElementById("fire-word");
+      wordWrap.innerHTML = "";
+      for (const ch of fireItem.word) {
+        const slot = document.createElement("div");
+        if (ch === " ") {
+          slot.className = "letter-slot space";
+        } else {
+          slot.className = "letter-slot";
+          slot.textContent = (fireGuessed.has(ch) || fireOver) ? ch : "";
+        }
+        wordWrap.appendChild(slot);
+      }
+
+      const kbd = document.getElementById("fire-kbd");
+      kbd.innerHTML = "";
+      "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach(letter => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "kbd-key";
+        btn.textContent = letter;
+        if (fireGuessed.has(letter)) {
+          btn.disabled = true;
+          btn.classList.add(fireItem.word.includes(letter) ? "hit" : "miss");
+        } else if (fireOver) {
+          btn.disabled = true;
+        }
+        btn.onclick = () => guessFireLetter(letter);
+        kbd.appendChild(btn);
+      });
+    }
+
+    function guessFireLetter(letter) {
+      if (fireOver || fireGuessed.has(letter)) return;
+      fireGuessed.add(letter);
+
+      if (fireItem.word.includes(letter)) {
+        sfxGood();
+        const solved = fireItem.word.split("").every(ch => ch === " " || fireGuessed.has(ch));
+        if (solved) {
+          fireOver = true;
+          fireStreak += 1;
+          sfxWin();
+          document.getElementById("fire-streak").textContent = fireStreak;
+          if (fireStreak > getBest("fire_streak", 0)) {
+            setBest("fire_streak", fireStreak);
+            document.getElementById("fire-best").textContent = fireStreak;
+          }
+          document.getElementById("fire-status").textContent = `Fire saved! "${fireItem.word}" is right. Tap New Word to keep your streak going.`;
+        }
+      } else {
+        fireWrong += 1;
+        sfxBad();
+        if (fireWrong >= FIRE_MAX_WRONG) {
+          fireOver = true;
+          fireStreak = 0;
+          document.getElementById("fire-streak").textContent = "0";
+          document.getElementById("fire-status").textContent = `The rain doused the fire! The word was "${fireItem.word}".`;
+        }
+      }
+      renderFireState();
+    }
+
+    /* ============================================================
+       GAME 5: CAMP & NATURE TRIVIA (30 QUESTIONS, 8 PER ROUND)
+       ============================================================ */
+    const TRIVIA_BANK = [
+      {
+        q: "Why do campgrounds recommend buying firewood locally instead of hauling it from home?",
+        options: ["Local wood always burns twice as fast", "To prevent spreading invasive insects and tree diseases", "Out-of-state wood does not catch fire", "It makes marshmallows taste sweeter"],
+        answer: 1,
+        fact: "Moving firewood spreads invasive pests like the Emerald Ash Borer into healthy forests."
+      },
+      {
+        q: "Which famous trail runs roughly 2,190 miles from Georgia to Maine?",
+        options: ["Pacific Crest Trail", "Continental Divide Trail", "Appalachian Trail", "Natchez Trace"],
+        answer: 2,
+        fact: "The Appalachian Trail starts at Springer Mountain in Georgia and ends at Mount Katahdin in Maine."
+      },
+      {
+        q: "What does the phrase 'Leaves of three, let it be' warn campers to avoid?",
+        options: ["Wild blackberries", "Poison ivy", "Pine needles", "Oak saplings"],
+        answer: 1,
+        fact: "Poison ivy grows in clusters of three leaflets and contains urushiol oil."
+      },
+      {
+        q: "In Leave No Trace principles, how far from lakes and streams should you camp or wash dishes?",
+        options: ["At least 20 feet", "At least 50 feet", "At least 200 feet", "Right at the shoreline"],
+        answer: 2,
+        fact: "Staying 200 feet (about 70 adult steps) away protects water sources and wildlife corridors."
+      },
+      {
+        q: "What is the standard voltage for a heavy-duty 50-amp RV campground pedestal?",
+        options: ["12 volts DC", "120/240 volts AC", "480 volts AC", "6 volts DC"],
+        answer: 1,
+        fact: "A 50-amp RV plug delivers two separate 120-volt legs, supplying up to 12,000 watts."
+      },
+      {
+        q: "Which cloud type usually signals a fast-approaching summer thunderstorm?",
+        options: ["Cirrus", "Cumulonimbus", "Stratus", "Altostratus"],
+        answer: 1,
+        fact: "Towering anvil-shaped cumulonimbus clouds bring heavy rain, lightning, and gusty winds."
+      },
+      {
+        q: "What is the safest way to fully extinguish a campfire before heading to bed?",
+        options: ["Cover it lightly with dry leaves", "Let it smolder overnight", "Drown with water, stir the ashes, and feel for heat", "Move the logs outside the ring"],
+        answer: 2,
+        fact: "Drown, stir, and repeat until the ashes are cool to the touch."
+      },
+      {
+        q: "Which North American bird is famous for mimicking the calls of other birds?",
+        options: ["Northern Mockingbird", "Bald Eagle", "Great Blue Heron", "Wild Turkey"],
+        answer: 0,
+        fact: "A Northern Mockingbird can learn up to 200 different songs and calls in its lifetime."
+      },
+      {
+        q: "What handy knot is widely used to tie a tent guyline with adjustable tension?",
+        options: ["Square knot", "Taut-line hitch", "Overhand loop", "Granny knot"],
+        answer: 1,
+        fact: "The taut-line hitch slides to tighten or loosen a rope and holds firm under tension."
+      },
+      {
+        q: "How many seconds between a lightning flash and thunder roughly equals one mile of distance?",
+        options: ["1 second", "5 seconds", "12 seconds", "20 seconds"],
+        answer: 1,
+        fact: "Sound travels roughly 1 mile every 5 seconds. If it is under 30 seconds, head indoors."
+      },
+      {
+        q: "Which ingredient gives s'mores their classic name?",
+        options: ["Short for 'some more'", "Named after Explorer Sam Moore", "A French campfire pastry", "A type of graham flour"],
+        answer: 0,
+        fact: "The earliest published recipe in 1927 called them 'Some Mores' because campers always wanted another."
+      },
+      {
+        q: "Which nocturnal mammal is known for 'washing' or feeling its food with sensitive front paws?",
+        options: ["Red Fox", "Raccoon", "White-tailed Deer", "Opossum"],
+        answer: 1,
+        fact: "Wetting their paws increases nerve sensitivity, helping raccoons inspect food in the dark."
+      },
+      {
+        q: "Which U.S. national park was the very first, established in 1872?",
+        options: ["Yosemite", "Yellowstone", "Grand Canyon", "Great Smoky Mountains"],
+        answer: 1,
+        fact: "President Ulysses S. Grant signed Yellowstone into law on March 1, 1872."
+      },
+      {
+        q: "You spot a black bear nosing around your campsite. What is the best response?",
+        options: ["Run as fast as you can", "Offer it food so it wanders off", "Make noise, look big, and back away slowly", "Climb the nearest picnic table"],
+        answer: 2,
+        fact: "Never run from a bear — it can trigger a chase. Standing your ground and making noise sends most black bears on their way."
+      },
+      {
+        q: "What does a cairn — a small stack of balanced rocks — usually mark along a trail?",
+        options: ["A buried water cache", "The trail route", "A campsite boundary", "A bear sighting spot"],
+        answer: 1,
+        fact: "Cairns guide hikers across rock fields and open terrain where the trail itself is hard to see."
+      },
+      {
+        q: "What voltage does a standard 30-amp RV campground hookup supply?",
+        options: ["120 volts AC", "240 volts AC", "12 volts DC", "220 volts DC"],
+        answer: 0,
+        fact: "A 30-amp RV plug is a single 120-volt leg, good for up to 3,600 watts — half the legs of a 50-amp service."
+      },
+      {
+        q: "Which tree's papery bark was traditionally peeled in sheets to build canoes?",
+        options: ["Southern live oak", "Ponderosa pine", "Paper birch", "Bald cypress"],
+        answer: 2,
+        fact: "Paper birch bark is light, flexible, and waterproof — ideal stretched over a canoe frame."
+      },
+      {
+        q: "Around what times of day is wildlife usually most active?",
+        options: ["Midday", "Dawn and dusk", "Midnight only", "Right after lunch"],
+        answer: 1,
+        fact: "Many animals are crepuscular — they feed and move most at dawn and dusk, then rest through the heat of the day."
+      },
+      {
+        q: "You find a turtle crossing the campground road. How should you help it?",
+        options: ["Carry it back to the nearest pond", "Turn it around toward the bigger woods", "Leave it exactly where it sits", "Move it straight across, in the direction it was already heading"],
+        answer: 3,
+        fact: "Turtles know their territory and where they're headed. Move them low and straight across — never relocate or turn them."
+      },
+      {
+        q: "In RV life, what does 'boondocking' mean?",
+        options: ["Camping without hookups, off the grid", "Staying at a resort with full hookups", "Renting a cabin by the month", "Parking overnight at a truck stop only"],
+        answer: 0,
+        fact: "Boondockers run on their own tanks, batteries, and solar — no water, sewer, or electric pedestal."
+      },
+      {
+        q: "What is the anode rod inside an RV water heater designed to do?",
+        options: ["Heat the water faster", "Filter out sediment", "Corrode away so the tank itself doesn't", "Measure the water temperature"],
+        answer: 2,
+        fact: "The sacrificial anode rod rusts in place of the tank lining. Checking it yearly is cheap insurance against a new water heater."
+      },
+      {
+        q: "Polaris, the North Star, sits at the tip of the handle of which constellation?",
+        options: ["Ursa Major (the Big Dipper)", "Orion", "Cassiopeia", "Ursa Minor (the Little Dipper)"],
+        answer: 3,
+        fact: "Find the Little Dipper and Polaris is the last star in its handle — it barely moves while every other star wheels around it."
+      },
+      {
+        q: "In an RV, what counts as 'gray water'?",
+        options: ["Water from the toilet tank", "Water from sinks and the shower", "Rainwater off the awning", "Water from the fresh tank only"],
+        answer: 1,
+        fact: "Gray water is sink and shower drainage. Toilet waste is black water, and the two run through separate tanks and valves."
+      },
+      {
+        q: "Which is the tallest tree species on Earth?",
+        options: ["Giant sequoia", "Douglas fir", "Coast redwood", "Sitka spruce"],
+        answer: 2,
+        fact: "Coast redwoods in California can top 350 feet — taller than a football field is long."
+      },
+      {
+        q: "A thunderstorm rolls in while you're out on the lake in a kayak. What should you do?",
+        options: ["Paddle to the middle, away from trees", "Get off the water and seek shelter on shore", "Keep fishing — storms pass fast", "Hold your paddle straight up to ground the boat"],
+        answer: 1,
+        fact: "Water is no place to ride out lightning. Head for shore early, while you still have time to get there."
+      },
+      {
+        q: "Why do green leaves turn red, orange, and gold in the fall?",
+        options: ["Frost paints the leaves overnight", "The tree pumps sugar up into the leaves", "Chlorophyll fades as days shorten, revealing pigments that were there all along", "Insects stain the leaves as they feed"],
+        answer: 2,
+        fact: "The yellows and oranges hide under the green all summer. When chlorophyll breaks down, they finally show."
+      },
+      {
+        q: "Which animal is the largest land mammal in North America?",
+        options: ["Moose", "Grizzly bear", "Elk", "American bison"],
+        answer: 3,
+        fact: "A bull bison can stand six feet at the shoulder and weigh around 2,000 pounds."
+      },
+      {
+        q: "What is a 'switchback' on a hiking trail?",
+        options: ["A shortcut that cuts straight down the slope", "A zigzag path that climbs a steep hill gradually", "A trail that loops back to the same parking lot", "A bridge over a washed-out section"],
+        answer: 1,
+        fact: "Switchbacks trade distance for an easier grade — and cutting them causes erosion, so rangers ask hikers to stay on the path."
+      },
+      {
+        q: "Caught in a rip current at the beach, what is the safest way out?",
+        options: ["Swim straight back to shore against it", "Dive under and hold your breath", "Swim parallel to the shore until you're out of the current", "Float and wave both arms overhead"],
+        answer: 2,
+        fact: "Rip currents are narrow. Swimming sideways escapes them; fighting straight against one just wears a swimmer out."
+      },
+      {
+        q: "Before crossing a stream on a hike, why do experienced hikers unbuckle their pack's hip belt?",
+        options: ["So the pack floats higher", "So they can ditch the pack fast if they fall", "To keep the belt dry", "It is just an old superstition"],
+        answer: 1,
+        fact: "A buckled pack can drag a fallen hiker under. Unbuckled, you can shrug it off and stand back up."
+      }
+    ];
+
+    let triviaDeck = [];
+    let triviaIndex = 0;
+    let triviaScore = 0;
+    let triviaAnswered = false;
+
+    function startTrivia() {
+      triviaDeck = [...TRIVIA_BANK].sort(() => Math.random() - 0.5).slice(0, 8);
+      triviaIndex = 0;
+      triviaScore = 0;
+      document.getElementById("trivia-score").textContent = "0";
+      document.getElementById("trivia-best").textContent = `${getBest("trivia", 0)}/8`;
+      renderTriviaQuestion();
+    }
+
+    function renderTriviaQuestion() {
+      triviaAnswered = false;
+      const item = triviaDeck[triviaIndex];
+      document.getElementById("trivia-qnum").textContent = `${triviaIndex + 1}/${triviaDeck.length}`;
+      document.getElementById("trivia-progress").style.width = `${((triviaIndex) / triviaDeck.length) * 100}%`;
+      document.getElementById("trivia-question").textContent = item.q;
+      document.getElementById("trivia-feedback").textContent = "";
+      document.getElementById("trivia-next-btn").style.display = "none";
+
+      const opts = document.getElementById("trivia-options");
+      opts.innerHTML = "";
+      item.options.forEach((text, i) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "trivia-opt";
+        btn.textContent = text;
+        btn.onclick = () => selectTriviaOption(i, btn);
+        opts.appendChild(btn);
+      });
+    }
+
+    function selectTriviaOption(choiceIdx, clickedBtn) {
+      if (triviaAnswered) return;
+      triviaAnswered = true;
+      const item = triviaDeck[triviaIndex];
+      const allBtns = document.querySelectorAll(".trivia-opt");
+      allBtns.forEach(b => b.disabled = true);
+
+      if (choiceIdx === item.answer) {
+        triviaScore += 1;
+        clickedBtn.classList.add("correct");
+        sfxGood();
+        document.getElementById("trivia-score").textContent = triviaScore;
+        document.getElementById("trivia-feedback").textContent = `Spot on! ${item.fact}`;
+      } else {
+        clickedBtn.classList.add("wrong");
+        allBtns[item.answer].classList.add("correct");
+        sfxBad();
+        document.getElementById("trivia-feedback").textContent = `Good try! ${item.fact}`;
+      }
+
+      const nextBtn = document.getElementById("trivia-next-btn");
+      nextBtn.style.display = "inline-flex";
+      nextBtn.textContent = triviaIndex === triviaDeck.length - 1 ? "See Final Score" : "Next Question →";
+    }
+
+    function nextTriviaQuestion() {
+      sfxClick();
+      if (triviaIndex < triviaDeck.length - 1) {
+        triviaIndex += 1;
+        renderTriviaQuestion();
+      } else {
+        document.getElementById("trivia-progress").style.width = "100%";
+        if (triviaScore > getBest("trivia", 0)) {
+          setBest("trivia", triviaScore);
+          document.getElementById("trivia-best").textContent = `${triviaScore}/8`;
+        }
+        sfxWin();
+        const rank = triviaScore >= 7 ? "Master Camp Host" : triviaScore >= 5 ? "Seasoned Camper" : "Happy Trail Rookie";
+        document.getElementById("trivia-question").textContent = `Round Complete! You scored ${triviaScore} out of ${triviaDeck.length}.`;
+        document.getElementById("trivia-options").innerHTML = "";
+        document.getElementById("trivia-feedback").textContent = `Camp Rank: ${rank}. Tap New Round to shuffle another 8 questions.`;
+        document.getElementById("trivia-next-btn").style.display = "none";
+      }
+    }
+
+    /* ============================================================
+       GLOBAL KEYBOARD SHORTCUTS (SNAKE & WORD GUESS)
+       ============================================================ */
+    window.addEventListener("keydown", (e) => {
+      if (document.getElementById("builder-modal").classList.contains("open")) return;
+
+      if (currentGame === "snake") {
+        const keyMap = {
+          ArrowUp: [0, -1], w: [0, -1], W: [0, -1],
+          ArrowDown: [0, 1], s: [0, 1], S: [0, 1],
+          ArrowLeft: [-1, 0], a: [-1, 0], A: [-1, 0],
+          ArrowRight: [1, 0], d: [1, 0], D: [1, 0]
+        };
+        if (keyMap[e.key]) {
+          e.preventDefault();
+          setSnakeDir(keyMap[e.key][0], keyMap[e.key][1]);
+        }
+      } else if (currentGame === "fire") {
+        const upper = e.key.toUpperCase();
+        if (/^[A-Z]$/.test(upper)) {
+          guessFireLetter(upper);
+        }
+      }
+    });
+
+    /* ============================================================
+       PARTNER PREVIEW BUILDER & GOOGLE SITES EXPORT
+       ============================================================ */
+    function updateLogoPreviewThumb() {
+      const thumb = document.getElementById("logo-preview-thumb");
+      const clearBtn = document.getElementById("clear-logo-btn");
+      thumb.innerHTML = "";
+      if (isSafeLogoSrc(activeConfig.logo)) {
+        const img = document.createElement("img");
+        img.src = activeConfig.logo.trim();
+        img.alt = "Logo preview";
+        img.onerror = () => {
+          thumb.textContent = "🏕️";
+        };
+        thumb.appendChild(img);
+        clearBtn.style.display = "inline-flex";
+      } else {
+        thumb.textContent = "🏕️";
+        clearBtn.style.display = activeConfig.logo ? "inline-flex" : "none";
+      }
+    }
+
+    function handleLogoFileUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const rawDataUrl = e.target.result;
+        if (file.type === "image/svg+xml" || file.size <= 160 * 1024) {
+          document.getElementById("cfg-logo-url").value = rawDataUrl;
+          updateBuilderPreview();
+          sfxGood();
+          return;
+        }
+
+        // Resize larger raster logos cleanly to max 240x240 so exported HTML stays lightweight
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 240;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          const optimizedDataUrl = canvas.toDataURL("image/png");
+          document.getElementById("cfg-logo-url").value = optimizedDataUrl;
+          updateBuilderPreview();
+          sfxGood();
+        };
+        img.src = rawDataUrl;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearLogo() {
+      sfxClick();
+      document.getElementById("cfg-logo-url").value = "";
+      document.getElementById("cfg-logo-file").value = "";
+      updateBuilderPreview();
+    }
+
+    function openBuilder() {
+      sfxClick();
+      document.getElementById("cfg-park").value = activeConfig.park;
+      document.getElementById("cfg-logo-url").value = activeConfig.logo;
+      document.getElementById("cfg-location").value = activeConfig.location;
+      document.getElementById("cfg-tagline").value = activeConfig.tagline;
+      document.getElementById("cfg-color").value = activeConfig.color;
+      document.getElementById("cfg-color-hex").value = activeConfig.color;
+
+      const baseInput = document.getElementById("cfg-base-url");
+      if (!baseInput.value && /^https?:\/\//i.test(window.location.href)) {
+        baseInput.value = window.location.href.split("?")[0];
+      }
+
+      updateLogoPreviewThumb();
+      updateShareUrlBox();
+      document.getElementById("builder-modal").classList.add("open");
+    }
+
+    function closeBuilder() {
+      sfxClick();
+      document.getElementById("builder-modal").classList.remove("open");
+    }
+
+    function applyPreset(key) {
+      sfxClick();
+      const p = PRESETS[key];
+      if (!p) return;
+      document.getElementById("cfg-park").value = p.park;
+      document.getElementById("cfg-logo-url").value = p.logo || "";
+      document.getElementById("cfg-logo-file").value = "";
+      document.getElementById("cfg-location").value = p.location;
+      document.getElementById("cfg-tagline").value = p.tagline;
+      document.getElementById("cfg-color").value = p.color;
+      document.getElementById("cfg-color-hex").value = p.color;
+      updateBuilderPreview();
+    }
+
+    function syncColorInput(source) {
+      const picker = document.getElementById("cfg-color");
+      const text = document.getElementById("cfg-color-hex");
+      if (source === "picker") {
+        text.value = picker.value;
+      } else if (/^#[0-9a-fA-F]{6}$/.test(text.value.trim())) {
+        picker.value = text.value.trim();
+      }
+      updateBuilderPreview();
+    }
+
+    function updateBuilderPreview() {
+      const hex = document.getElementById("cfg-color-hex").value.trim();
+      const rawLogo = document.getElementById("cfg-logo-url").value.trim();
+      activeConfig = {
+        ...activeConfig,
+        park: document.getElementById("cfg-park").value.trim(),
+        logo: isSafeLogoSrc(rawLogo) ? rawLogo : "",
+        location: document.getElementById("cfg-location").value.trim() || DEFAULT_CONFIG.location,
+        tagline: document.getElementById("cfg-tagline").value.trim() || DEFAULT_CONFIG.tagline,
+        color: /^#[0-9a-fA-F]{6}$/.test(hex) ? hex : DEFAULT_CONFIG.color
+      };
+      applyBranding(activeConfig);
+      updateLogoPreviewThumb();
+      updateShareUrlBox();
+    }
+
+    function generateStandaloneHtml() {
+      const clone = document.documentElement.cloneNode(true);
+
+      // Clean modal open state and transient runtime DOM inside the clone
+      const modal = clone.querySelector("#builder-modal");
+      if (modal) modal.classList.remove("open");
+
+      const stage = clone.querySelector("#game-stage");
+      if (stage) stage.classList.remove("active");
+
+      const lobby = clone.querySelector("#lobby-view");
+      if (lobby) lobby.style.display = "block";
+
+      const backBtn = clone.querySelector("#back-lobby-btn");
+      if (backBtn) backBtn.style.display = "none";
+
+      // Bake the activeConfig directly into DEFAULT_CONFIG in the inline script
+      const exportedConfig = {
+        park: activeConfig.park,
+        location: activeConfig.location,
+        tagline: activeConfig.tagline,
+        color: activeConfig.color,
+        logo: activeConfig.logo,
+        sponsor: activeConfig.sponsor
+      };
+
+      const scripts = clone.querySelectorAll("script");
+      scripts.forEach((sc) => {
+        if (sc.textContent && sc.textContent.includes("const DEFAULT_CONFIG =")) {
+          sc.textContent = sc.textContent.replace(
+            /const DEFAULT_CONFIG = \{[\s\S]*?\};/,
+            `const DEFAULT_CONFIG = ${JSON.stringify(exportedConfig, null, 6)};`
+          );
+        }
+      });
+
+      return "<!DOCTYPE html>\n" + clone.outerHTML;
+    }
+
+    function copyGoogleSitesCode() {
+      const htmlCode = generateStandaloneHtml();
+      const btn = document.getElementById("copy-embed-btn");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(htmlCode).then(() => {
+          sfxGood();
+          btn.textContent = "✅ Embed Code Copied!";
+          setTimeout(() => { btn.textContent = "📋 Copy Google Sites Embed Code"; }, 2200);
+        }).catch(() => {
+          downloadStandaloneHtml();
+        });
+      } else {
+        downloadStandaloneHtml();
+      }
+    }
+
+    function downloadStandaloneHtml() {
+      sfxGood();
+      const htmlCode = generateStandaloneHtml();
+      const slug = (activeConfig.park || "camp-host-central")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+      const filename = `${slug}-rainy-day-arcade.html`;
+      const blob = new Blob([htmlCode], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function buildPartnerUrl() {
+      const inputBase = document.getElementById("cfg-base-url").value.trim();
+      const fallbackBase = /^https?:\/\//i.test(window.location.href)
+        ? window.location.href.split("?")[0]
+        : "https://your-hosted-page.example.com/arcade.html";
+      const base = inputBase || fallbackBase;
+
+      const params = new URLSearchParams();
+      if (activeConfig.park) params.set("park", activeConfig.park);
+      if (activeConfig.location && activeConfig.location !== DEFAULT_CONFIG.location) {
+        params.set("location", activeConfig.location);
+      }
+      if (activeConfig.tagline && activeConfig.tagline !== DEFAULT_CONFIG.tagline) {
+        params.set("tagline", activeConfig.tagline);
+      }
+      if (activeConfig.color && activeConfig.color.toLowerCase() !== DEFAULT_CONFIG.color.toLowerCase()) {
+        params.set("color", activeConfig.color);
+      }
+      if (activeConfig.logo && /^https?:\/\//i.test(activeConfig.logo)) {
+        params.set("logo", activeConfig.logo);
+      }
+      const qs = params.toString();
+      return qs ? `${base}?${qs}` : base;
+    }
+
+    function updateShareUrlBox() {
+      document.getElementById("share-url-box").textContent = buildPartnerUrl();
+    }
+
+    function copyShareUrl() {
+      const url = buildPartnerUrl();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => {
+          sfxGood();
+          const btn = document.getElementById("copy-url-btn");
+          btn.textContent = "✅ URL Copied!";
+          setTimeout(() => { btn.textContent = "🔗 Copy Parameter URL"; }, 1800);
+        });
+      } else {
+        prompt("Copy your partner URL:", url);
+      }
+    }
+
+    function resetToDefaultConfig() {
+      applyPreset("chc");
+    }
+
+    document.getElementById("builder-modal").addEventListener("click", (e) => {
+      if (e.target.id === "builder-modal") closeBuilder();
+    });
+
+    // Boot
+    loadConfigFromUrl();
+    refreshLobbyScores();
+  </script>
+</body>
+</html>
