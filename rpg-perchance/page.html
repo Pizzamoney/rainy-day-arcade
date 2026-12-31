@@ -98,6 +98,8 @@
   .rwf-nsfw-toggle input:checked + .rwf-switch-track { background:#7a2430; border-color:var(--rwf-bad); }
   .rwf-nsfw-toggle input:checked + .rwf-switch-track .rwf-switch-knob { left:20px; background:#f0b9b9; }
   .rwf-nsfw-toggle.rwf-on .rwf-nsfw-label { color:#f0b9b9; font-weight:bold; }
+  .rwf-emblem { height:42px; width:42px; object-fit:cover; border-radius:9px; border:1px solid var(--rwf-line); flex:0 0 auto; }
+  .rwf-hero { display:block; width:100%; height:200px; object-fit:cover; border-radius:var(--rwf-radius); border:1px solid var(--rwf-line); margin-bottom:14px; }
   .rwf-tag { display:inline-block; font-family:Verdana,Geneva,sans-serif; font-size:0.68rem; font-weight:bold; padding:1px 6px; border-radius:8px; vertical-align:middle; }
   .rwf-tag-nsfw { background:#7a2430; color:#ffd7d7; border:1px solid var(--rwf-bad); }
   .rwf-mode-badge { margin-left:10px; }
@@ -111,6 +113,7 @@
 
 <div id="rwf-app">
   <div class="rwf-topbar">
+    <img id="rwf-emblem" class="rwf-emblem" alt="" style="display:none;">
     <div class="rwf-title">
       <h1>Protostar World Builder</h1>
       <div class="rwf-muted">Build a world. Then step inside it.</div>
@@ -126,6 +129,7 @@
 
   <!-- ======================= LIBRARY ======================= -->
   <div class="rwf-view rwf-show" id="rwf-view-library">
+    <img id="rwf-hero" class="rwf-hero" alt="" style="display:none;">
     <div class="rwf-flex-between">
       <h2>Your Worlds</h2>
       <button type="button" class="rwf-btn rwf-btn-primary" id="rwf-btn-new-world">+ New World</button>
@@ -1826,7 +1830,58 @@
     }
   });
 
+  // ---------- artwork ----------
+  // Art ships as base64 text parts hosted alongside the generator source.
+  // Each image is fetched once per page load, assembled into a data URI,
+  // cached, and applied. Any failure leaves the current styling untouched.
+  var ART_BASE = 'https://raw.githubusercontent.com/Pizzamoney/rainy-day-arcade/main/rpg-perchance/art/';
+  var artCache = {};
+  var artLoading = {};
+  function fetchArtText(url) {
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error('art fetch failed');
+      return r.text();
+    });
+  }
+  function loadArt(name, partCount, apply) {
+    if (artCache[name]) { apply(artCache[name]); return; }
+    if (artLoading[name]) return;
+    artLoading[name] = true;
+    var jobs = [];
+    for (var i = 0; i < partCount; i++) {
+      jobs.push(fetchArtText(ART_BASE + name + '.b64.' + i + '.txt'));
+    }
+    Promise.all(jobs).then(function (chunks) {
+      var uri = 'data:image/webp;base64,' + chunks.join('').replace(/\s+/g, '');
+      artCache[name] = uri;
+      apply(uri);
+    }).catch(function () {
+      // Silent fallback: flat styling stays as-is.
+    });
+  }
+  function initArt() {
+    loadArt('emblem', 1, function (uri) {
+      var img = el('rwf-emblem');
+      if (img) { img.src = uri; img.style.display = ''; }
+    });
+    loadArt('hero', 4, function (uri) {
+      var img = el('rwf-hero');
+      if (img) { img.src = uri; img.style.display = ''; }
+    });
+    loadArt('starfield', 1, function (uri) {
+      var app = el('rwf-app');
+      if (app) {
+        app.style.backgroundImage = 'url("' + uri + '")';
+        app.style.backgroundSize = 'cover';
+        app.style.backgroundPosition = 'center top';
+        app.style.backgroundRepeat = 'no-repeat';
+        app.style.backgroundAttachment = 'fixed';
+      }
+    });
+  }
+
   // ---------- init ----------
+  initArt();
   updateModeUI();
   renderLibrary();
   renderBuild();
