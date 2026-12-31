@@ -1,5 +1,5 @@
 // ============================================================
-//  RPG WORLD FORGE & ENGINE — lists/code panel
+//  PROTOSTAR WORLD BUILDER — lists/code panel
 //  Paste this into the TOP (code/lists) panel of your generator.
 //  The whole app lives in the HTML panel (page.html). This panel
 //  only needs to do one job: import Perchance's AI text plugin
@@ -9,7 +9,7 @@
 
 $meta
   title
-    RPG World Forge & Engine
+    Protostar World Builder
   description
     Build your own RPG worlds step by step (idea, story, rules, lore, cast, heroes, adventure), then play them with an AI game master. Worlds and saves are stored in your browser.
 
