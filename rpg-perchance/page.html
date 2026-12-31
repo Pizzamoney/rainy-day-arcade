@@ -100,6 +100,11 @@
   .rwf-nsfw-toggle.rwf-on .rwf-nsfw-label { color:#f0b9b9; font-weight:bold; }
   .rwf-emblem { height:42px; width:42px; object-fit:cover; border-radius:9px; border:1px solid var(--rwf-line); flex:0 0 auto; }
   .rwf-hero { display:block; width:100%; height:200px; object-fit:cover; border-radius:var(--rwf-radius); border:1px solid var(--rwf-line); margin-bottom:14px; }
+  .rwf-scene-img { display:block; width:100%; border-radius:8px; margin-bottom:8px; }
+  .rwf-scene-ph { font-family:Verdana,Geneva,sans-serif; font-size:0.8rem; color:var(--rwf-muted);
+    border:1px dashed var(--rwf-line); border-radius:8px; padding:14px; text-align:center; margin-bottom:8px; }
+  .rwf-sceneart { display:flex; align-items:center; gap:7px; cursor:pointer; font-family:Verdana,Geneva,sans-serif;
+    font-size:0.8rem; color:var(--rwf-muted); margin-bottom:8px; }
   .rwf-tag { display:inline-block; font-family:Verdana,Geneva,sans-serif; font-size:0.68rem; font-weight:bold; padding:1px 6px; border-radius:8px; vertical-align:middle; }
   .rwf-tag-nsfw { background:#7a2430; color:#ffd7d7; border:1px solid var(--rwf-bad); }
   .rwf-mode-badge { margin-left:10px; }
@@ -392,6 +397,7 @@
         <div class="rwf-trackers" id="rwf-trackers-panel">
           <h3>Hero &amp; World</h3>
           <div id="rwf-play-mode" style="margin-bottom:8px;"></div>
+          <label class="rwf-sceneart"><input type="checkbox" id="rwf-sceneart-switch" checked> Scene art: paint an image for each scene</label>
           <div id="rwf-trackers-list"></div>
         </div>
       </div>
@@ -420,6 +426,7 @@
   var LS_SAVES = 'rwf.saves.v1';
   var LS_DRAFT = 'rwf.draft.v1';
   var LS_NSFW = 'rwf.nsfw.v1';
+  var LS_SCENEART = 'rwf.sceneart.v1';
   var storageOk = true;
   function lsGet(key) {
     try { var v = window.localStorage.getItem(key); return v ? JSON.parse(v) : null; }
@@ -432,6 +439,7 @@
   var worlds = lsGet(LS_WORLDS) || [];
   var saves = lsGet(LS_SAVES) || [];
   var nsfwOn = lsGet(LS_NSFW) === true;
+  var sceneArtOn = lsGet(LS_SCENEART) !== false;
   function persistWorlds() { lsSet(LS_WORLDS, worlds); }
   function persistSaves() { lsSet(LS_SAVES, saves); }
 
@@ -508,6 +516,11 @@
     if (draft) { draft.contentMode = nsfwOn ? 'nsfw' : 'sfw'; saveDraft(); }
     updateModeUI();
   });
+  el('rwf-sceneart-switch').addEventListener('change', function () {
+    sceneArtOn = el('rwf-sceneart-switch').checked === true;
+    lsSet(LS_SCENEART, sceneArtOn);
+  });
+  el('rwf-sceneart-switch').checked = sceneArtOn;
 
   // ---------- Perchance AI text plugin ----------
   // The lists panel imports the plugin as "generateText". Panel JS can
@@ -589,6 +602,97 @@
     if (currentHandle && typeof currentHandle.stop === 'function') {
       try { currentHandle.stop(); } catch (e) {}
     }
+  }
+
+  // ---------- Perchance AI image plugin (scene art) ----------
+  // The lists panel imports the plugin as "generateImage". API verified
+  // against the plugin's own source (text-to-image-plugin, read through
+  // perchance.org/api/getGeneratorsAndDependencies): calling
+  //   await generateImage(promptText, {resolution: "768x512"})
+  // returns a promise that resolves to a boxed String whose value is the
+  // image data URL, carrying .dataUrl, .canvas and .inputs properties.
+  // The data URL is a stable reference, so it is stored on the feed
+  // entry (entry.image) and saved along with the adventure.
+  function grabImageAI() {
+    try { if (typeof root !== 'undefined' && root.generateImage !== undefined) return root.generateImage; } catch (e) {}
+    try { if (window.generateImage !== undefined) return window.generateImage; } catch (e) {}
+    return undefined;
+  }
+  function waitForImageAI(timeoutMs) {
+    return new Promise(function (resolve) {
+      var started = Date.now();
+      (function poll() {
+        var fn = grabImageAI();
+        if (typeof fn === 'function') { resolve(fn); return; }
+        if (Date.now() - started > timeoutMs) { resolve(null); return; }
+        setTimeout(poll, 250);
+      })();
+    });
+  }
+  function sceneImagePrompt(narration) {
+    var world = gameWorld;
+    var heroBit = '';
+    if (game && world) {
+      for (var i = 0; i < world.heroes.length; i++) {
+        var h = world.heroes[i];
+        if ((h.name || 'Hero') === game.heroName && h.appearance) {
+          heroBit = ' The hero, ' + game.heroName + ', looks like this: ' + h.appearance + '.';
+        }
+      }
+    }
+    var scene = trimStr(narration);
+    if (scene.length > 700) scene = scene.substring(0, 700);
+    return 'Illustration for a scene in a role-playing game. World: ' + (world.name || 'Untitled World')
+      + ', ' + (world.genre || 'fantasy') + (world.era ? ', ' + world.era : '')
+      + '. Tone: ' + (world.tone || 'Hopeful') + '. Setting: ' + (world.description || '')
+      + ' Scene: ' + scene + heroBit + ' '
+      + (playContentMode() === 'nsfw'
+        ? 'Mature adults-only mood where the scene calls for it.'
+        : 'Keep the image suitable for a general audience.')
+      + ' No text, no words, no letters anywhere in the image.';
+  }
+  function paintScene(entry, div, narration) {
+    if (!sceneArtOn || !entry || entry.kind !== 'story' || entry.image) return;
+    var ph = document.createElement('div');
+    ph.className = 'rwf-scene-ph';
+    ph.textContent = 'Painting the scene…';
+    if (div && div.parentNode) div.insertBefore(ph, div.firstChild);
+    waitForImageAI(8000).then(function (fn) {
+      if (!fn) { if (ph.parentNode) ph.parentNode.removeChild(ph); return null; }
+      var timeout = new Promise(function (resolve, reject) {
+        setTimeout(function () { reject(new Error('image timeout')); }, 180000);
+      });
+      return Promise.race([fn(sceneImagePrompt(narration), { resolution: '768x512' }), timeout]);
+    }).then(function (result) {
+      if (!result) return;
+      var url = '';
+      if (typeof result.dataUrl === 'string') url = result.dataUrl;
+      else if (result != null) url = String(result);
+      if (!url || url.indexOf('data:image') !== 0) {
+        if (ph.parentNode) ph.parentNode.removeChild(ph);
+        return;
+      }
+      entry.image = url;
+      var img = document.createElement('img');
+      img.className = 'rwf-scene-img';
+      img.src = url;
+      img.alt = '';
+      if (ph.parentNode) ph.parentNode.replaceChild(img, ph);
+      else if (div && div.parentNode) div.insertBefore(img, div.firstChild);
+      var wasOk = storageOk;
+      persistSaves();
+      if (wasOk && !storageOk) {
+        // The browser refused the save (most likely the storage quota,
+        // since images are bulky). Drop the stored copy so the text of
+        // the adventure keeps saving; the picture stays on screen for
+        // this session only.
+        delete entry.image;
+        storageOk = true;
+        persistSaves();
+      }
+    }).catch(function () {
+      if (ph.parentNode) ph.parentNode.removeChild(ph);
+    });
   }
 
   // ---------- navigation ----------
@@ -1506,7 +1610,9 @@
     var feed = el('rwf-feed');
     var html = '';
     (game ? game.feed : []).forEach(function (entry) {
-      html += '<div class="rwf-entry rwf-entry-' + esc(entry.kind) + '">' + esc(entry.text) + '</div>';
+      html += '<div class="rwf-entry rwf-entry-' + esc(entry.kind) + '">'
+        + (entry.image ? '<img class="rwf-scene-img" src="' + esc(entry.image) + '" alt="">' : '')
+        + esc(entry.text) + '</div>';
     });
     feed.innerHTML = html;
     feed.scrollTop = feed.scrollHeight;
@@ -1787,6 +1893,10 @@
       var idx = game.feed.length - 1;
       if (idx >= 0 && game.feed[idx].kind === 'story') game.feed[idx].text = narration;
       if (liveDiv) liveDiv.textContent = narration;
+      // Paint an image for this scene (async; never blocks the turn).
+      if (idx >= 0 && game.feed[idx].kind === 'story' && res.stopReason !== 'error' && trimStr(res.text)) {
+        paintScene(game.feed[idx], liveDiv, narration);
+      }
       var notes = applyChanges(parsed);
       if (notes.length) pushFeed('sys', 'Changes: ' + notes.join(' · '));
       renderTrackers();

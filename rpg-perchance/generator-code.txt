@@ -2,9 +2,10 @@
 //  PROTOSTAR WORLD BUILDER — lists/code panel
 //  Paste this into the TOP (code/lists) panel of your generator.
 //  The whole app lives in the HTML panel (page.html). This panel
-//  only needs to do one job: import Perchance's AI text plugin
-//  so the app in the HTML panel can call it for world-building
-//  help and for the game-master narration during play.
+//  only needs to do one job: import Perchance's AI plugins (text
+//  and image) so the app in the HTML panel can call them for
+//  world-building help, for the game-master narration during
+//  play, and for painting an image of each scene during play.
 // ============================================================
 
 $meta
@@ -20,6 +21,14 @@ $meta
 // .generatedText, .text and .stopReason properties. Calling it with
 // {getMetaObject: true} instead returns {countTokens, idealMaxContextTokens}.
 generateText = {import:ai-text-plugin}
+
+// The AI image plugin. The name "generateImage" matters: the HTML
+// panel reaches it as root.generateImage and calls it like this:
+//   generateImage("a castle on a hill", {resolution: "768x512"})
+// It returns a promise; the awaited result is a boxed String whose
+// value is the image data URL, with .dataUrl, .canvas and .inputs
+// properties (verified against the plugin's own source).
+generateImage = {import:text-to-image-plugin}
 
 // Fallback text for the plain generator output area. The real app
 // renders in the HTML panel below, so this is just a signpost.
