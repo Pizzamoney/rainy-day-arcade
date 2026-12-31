@@ -153,6 +153,11 @@
       </div>
       <div class="rwf-panel">
         <h3>Basics</h3>
+        <div style="margin:2px 0 6px 0;">
+          <button type="button" class="rwf-btn" data-aifill="basics">AI fill this section</button>
+          <button type="button" class="rwf-btn rwf-btn-small" data-aifill-stop="basics" style="display:none;">Stop</button>
+          <div class="rwf-status" id="rwf-aifill-status-basics"></div>
+        </div>
         <label class="rwf-label" for="rwf-f-name">World name</label>
         <input class="rwf-inp" id="rwf-f-name" data-bind="name" type="text">
         <div class="rwf-row2">
@@ -203,6 +208,11 @@
     <div class="rwf-step-panel" id="rwf-step-2">
       <div class="rwf-panel">
         <h3>Story</h3>
+        <div style="margin:2px 0 6px 0;">
+          <button type="button" class="rwf-btn" data-aifill="story">AI fill this section</button>
+          <button type="button" class="rwf-btn rwf-btn-small" data-aifill-stop="story" style="display:none;">Stop</button>
+          <div class="rwf-status" id="rwf-aifill-status-story"></div>
+        </div>
         <label class="rwf-label" for="rwf-f-scenario">Scenario — the situation the game master runs (setting, conflict, what is at stake)</label>
         <textarea class="rwf-inp rwf-tall" id="rwf-f-scenario" data-bind="scenario"></textarea>
         <label class="rwf-label" for="rwf-f-opening">Opening scene — the first text the player reads</label>
@@ -218,6 +228,11 @@
     <div class="rwf-step-panel" id="rwf-step-3">
       <div class="rwf-panel">
         <h3>Rules: stats &amp; trackers</h3>
+        <div style="margin:2px 0 6px 0;">
+          <button type="button" class="rwf-btn" data-aifill="rules">AI fill this section</button>
+          <button type="button" class="rwf-btn rwf-btn-small" data-aifill-stop="rules" style="display:none;">Stop</button>
+          <div class="rwf-status" id="rwf-aifill-status-rules"></div>
+        </div>
         <p class="rwf-muted">Stats are the hero's abilities, rolled against in skill checks (d20). Trackers are resources and conditions the game master moves up and down as the story unfolds.</p>
         <div class="rwf-row2">
           <div>
@@ -242,6 +257,11 @@
     <div class="rwf-step-panel" id="rwf-step-4">
       <div class="rwf-panel">
         <h3>Lorebook</h3>
+        <div style="margin:2px 0 6px 0;">
+          <button type="button" class="rwf-btn" data-aifill="lore">AI fill this section</button>
+          <button type="button" class="rwf-btn rwf-btn-small" data-aifill-stop="lore" style="display:none;">Stop</button>
+          <div class="rwf-status" id="rwf-aifill-status-lore"></div>
+        </div>
         <p class="rwf-muted">Facts about your world. When a keyword appears in recent play, that entry is handed to the game master for the next passage. Keywords are comma-separated.</p>
         <div id="rwf-lore-rows"></div>
         <button type="button" class="rwf-btn" data-add="lore">+ Add Lore Entry</button>
@@ -252,6 +272,11 @@
     <div class="rwf-step-panel" id="rwf-step-5">
       <div class="rwf-panel">
         <h3>Cast</h3>
+        <div style="margin:2px 0 6px 0;">
+          <button type="button" class="rwf-btn" data-aifill="cast">AI fill this section</button>
+          <button type="button" class="rwf-btn rwf-btn-small" data-aifill-stop="cast" style="display:none;">Stop</button>
+          <div class="rwf-status" id="rwf-aifill-status-cast"></div>
+        </div>
         <p class="rwf-muted">The people (or creatures) the hero can meet. Voice is a short note on how they talk.</p>
         <div id="rwf-cast-rows"></div>
         <button type="button" class="rwf-btn" data-add="cast">+ Add Cast Member</button>
@@ -262,6 +287,11 @@
     <div class="rwf-step-panel" id="rwf-step-6">
       <div class="rwf-panel">
         <h3>Hero presets</h3>
+        <div style="margin:2px 0 6px 0;">
+          <button type="button" class="rwf-btn" data-aifill="heroes">AI fill this section</button>
+          <button type="button" class="rwf-btn rwf-btn-small" data-aifill-stop="heroes" style="display:none;">Stop</button>
+          <div class="rwf-status" id="rwf-aifill-status-heroes"></div>
+        </div>
         <p class="rwf-muted">Ready-made heroes a player can pick. Stat values start from your stat list in step 3; adjust them per hero here.</p>
         <div id="rwf-heroes-rows"></div>
         <button type="button" class="rwf-btn" data-add="heroes">+ Add Hero</button>
@@ -272,6 +302,11 @@
     <div class="rwf-step-panel" id="rwf-step-7">
       <div class="rwf-panel">
         <h3>Adventure outline</h3>
+        <div style="margin:2px 0 6px 0;">
+          <button type="button" class="rwf-btn" data-aifill="beats">AI fill this section</button>
+          <button type="button" class="rwf-btn rwf-btn-small" data-aifill-stop="beats" style="display:none;">Stop</button>
+          <div class="rwf-status" id="rwf-aifill-status-beats"></div>
+        </div>
         <p class="rwf-muted">Acts and beats: the loose shape of the story. The game master sees these titles and summaries and steers toward them without forcing them.</p>
         <div id="rwf-beats-rows"></div>
         <button type="button" class="rwf-btn" data-add="beats">+ Add Beat</button>
@@ -1012,6 +1047,262 @@
       status.textContent = 'The AI call failed (the plugin may still be loading, or the service hiccuped). Nothing was changed — try again in a moment.';
       btn.disabled = false;
     });
+  });
+
+  // ---------- AI: fill one builder section ----------
+  function cleanStr(v) { return typeof v === 'string' ? trimStr(v) : ''; }
+
+  function worldContextText() {
+    var lines = [];
+    var idea = trimStr(el('rwf-idea-text').value);
+    if (idea) lines.push('ORIGINAL IDEA: ' + idea);
+    lines.push('WORLD NAME: ' + (draft.name || 'Untitled World'));
+    lines.push('GENRE: ' + (draft.genre || 'fantasy'));
+    if (draft.era) lines.push('ERA: ' + draft.era);
+    lines.push('TONE: ' + (draft.tone || 'Hopeful'));
+    if (draft.description) lines.push('DESCRIPTION: ' + draft.description);
+    if (draft.scenario) lines.push('SCENARIO: ' + draft.scenario);
+    if (draft.opening) lines.push('OPENING SCENE: ' + draft.opening);
+    if (draft.choices.length) lines.push('OPENING CHOICES: ' + draft.choices.map(function (c) { return c.label || '(blank)'; }).join(' | '));
+    if (draft.stats.length) lines.push('STATS: ' + draft.stats.map(function (s) { return s.name + ' (' + s.min + ' to ' + s.max + ', start ' + s.start + ')'; }).join('; '));
+    if (draft.trackers.length) lines.push('TRACKERS: ' + draft.trackers.map(function (s) { return s.name + ' (' + s.min + ' to ' + s.max + ', start ' + s.start + ')'; }).join('; '));
+    if (draft.lore.length) lines.push('LORE SO FAR: ' + draft.lore.map(function (l) { return l.title || '(untitled)'; }).join('; '));
+    if (draft.cast.length) lines.push('CAST SO FAR: ' + draft.cast.map(function (c) { return (c.name || '(unnamed)') + (c.role ? ' (' + c.role + ')' : ''); }).join('; '));
+    if (draft.heroes.length) lines.push('HEROES SO FAR: ' + draft.heroes.map(function (h) { return h.name || '(unnamed)'; }).join('; '));
+    if (draft.beats.length) lines.push('ADVENTURE BEATS SO FAR: ' + draft.beats.map(function (b) { return b.title || '(untitled)'; }).join('; '));
+    return lines.join('\n');
+  }
+
+  function aiFillInstruction(section) {
+    var head =
+      'You are a world designer for a text role-playing game. A world is being designed in a step-by-step builder. '
+      + 'Fill in ONLY the one section described below, consistent with the world so far.\n\n'
+      + 'THE WORLD SO FAR:\n' + worldContextText() + '\n\n'
+      + 'Reply with ONLY a JSON object, wrapped between the markers @@JSON@@ and @@END@@, with no other text.\n'
+      + 'The JSON object must have these fields:\n';
+    var tail = 'Keep all content suitable for a general audience. No explicit content.';
+    var spec = '';
+    if (section === 'basics') {
+      spec =
+        '- name: the world name (string). If a world name is already set above and is not "Untitled World", keep that exact name.\n'
+        + '- genre: exactly one of: fantasy, dark fantasy, sci-fi, modern, post-apocalyptic, western, steampunk, supernatural, custom\n'
+        + '- era: the era or time period (short string)\n'
+        + '- tone: exactly one of: Hopeful, Light, Wholesome, Gritty, Dark, Bittersweet\n'
+        + '- description: two or three sentences describing the world for a library listing\n'
+        + '- warnings: content warnings as a short string, or an empty string\n';
+    } else if (section === 'story') {
+      spec =
+        '- scenario: a rich paragraph describing the setting, the central conflict, and what is at stake. This briefs the game master.\n'
+        + '- opening: the opening scene the player reads first, three to five vivid sentences, second person\n'
+        + '- choices: an array of exactly 3 objects, each with label (the choice text) and leads (a short private note on where it leads)\n';
+    } else if (section === 'rules') {
+      spec =
+        '- stats: an array of exactly 4 objects, each with name, min (3), max (18), and start (a value between 9 and 14)\n'
+        + '- trackers: an array of exactly 3 objects, each with name, min, max, and start. The first must be Health with min 0, max 20, start 20.\n';
+    } else if (section === 'lore') {
+      spec = '- lore: an array of exactly 3 objects, each with title, keywords (comma-separated words that should trigger this entry), and text (two or three sentences of world fact)\n';
+    } else if (section === 'cast') {
+      spec = '- cast: an array of exactly 3 objects, each with name, role, personality, appearance, and voice (how they talk, a few words)\n';
+    } else if (section === 'heroes') {
+      if (draft.stats.length) {
+        var statList = draft.stats.map(function (s) { return s.name + ' (min ' + s.min + ', max ' + s.max + ')'; }).join('; ');
+        spec = '- heroes: an array of exactly 2 objects, each with name and stats, where stats is an object mapping each of these stat names to a starting value within its min and max: ' + statList + '\n';
+      } else {
+        spec = '- heroes: an array of exactly 2 objects, each with name and an empty stats object (this world has no stats defined yet)\n';
+      }
+    } else if (section === 'beats') {
+      spec = '- beats: an array of exactly 4 objects, each with title and summary (one sentence), forming a loose adventure arc that fits the scenario\n';
+    }
+    return head + spec + tail;
+  }
+
+  function cleanChoices(arr) {
+    if (!Array.isArray(arr)) return null;
+    var out = [];
+    arr.forEach(function (it) {
+      if (!it || typeof it !== 'object') return;
+      var label = cleanStr(it.label);
+      if (!label) return;
+      out.push({ label: label, leads: cleanStr(it.leads) });
+    });
+    return out.length ? out : null;
+  }
+  function cleanNumItems(arr, dMin, dMax, dStart) {
+    if (!Array.isArray(arr)) return null;
+    var out = [];
+    arr.forEach(function (it) {
+      if (!it || typeof it !== 'object') return;
+      var name = cleanStr(it.name);
+      if (!name) return;
+      var min = toInt(it.min, dMin);
+      var max = toInt(it.max, dMax);
+      if (max <= min) max = min + 1;
+      var start = clampNum(toInt(it.start, dStart), min, max);
+      out.push({ name: name, min: min, max: max, start: start });
+    });
+    return out.length ? out : null;
+  }
+  function cleanLore(arr) {
+    if (!Array.isArray(arr)) return null;
+    var out = [];
+    arr.forEach(function (it) {
+      if (!it || typeof it !== 'object') return;
+      var title = cleanStr(it.title);
+      var text = cleanStr(it.text);
+      if (!title && !text) return;
+      out.push({ title: title, keywords: cleanStr(it.keywords), text: text });
+    });
+    return out.length ? out : null;
+  }
+  function cleanCast(arr) {
+    if (!Array.isArray(arr)) return null;
+    var out = [];
+    arr.forEach(function (it) {
+      if (!it || typeof it !== 'object') return;
+      var name = cleanStr(it.name);
+      if (!name) return;
+      out.push({ name: name, role: cleanStr(it.role), personality: cleanStr(it.personality), appearance: cleanStr(it.appearance), voice: cleanStr(it.voice) });
+    });
+    return out.length ? out : null;
+  }
+  function cleanHeroes(arr) {
+    if (!Array.isArray(arr)) return null;
+    var out = [];
+    arr.forEach(function (it) {
+      if (!it || typeof it !== 'object') return;
+      var name = cleanStr(it.name);
+      if (!name) return;
+      var stats = {};
+      draft.stats.forEach(function (s) {
+        var v = (it.stats && typeof it.stats === 'object') ? it.stats[s.name] : undefined;
+        stats[s.name] = clampNum(toInt(v, s.start), s.min, s.max);
+      });
+      out.push({ name: name, stats: stats });
+    });
+    return out.length ? out : null;
+  }
+  function cleanBeats(arr) {
+    if (!Array.isArray(arr)) return null;
+    var out = [];
+    arr.forEach(function (it) {
+      if (!it || typeof it !== 'object') return;
+      var title = cleanStr(it.title);
+      var summary = cleanStr(it.summary);
+      if (!title && !summary) return;
+      out.push({ title: title, summary: summary });
+    });
+    return out.length ? out : null;
+  }
+
+  function applyAiFill(section, json) {
+    if (!json || typeof json !== 'object') return false;
+    if (section === 'basics') {
+      var genres = ['fantasy', 'dark fantasy', 'sci-fi', 'modern', 'post-apocalyptic', 'western', 'steampunk', 'supernatural', 'custom'];
+      var tones = ['Hopeful', 'Light', 'Wholesome', 'Gritty', 'Dark', 'Bittersweet'];
+      var touchedB = false;
+      if (cleanStr(json.name)) { draft.name = cleanStr(json.name); touchedB = true; }
+      if (genres.indexOf(json.genre) >= 0) { draft.genre = json.genre; touchedB = true; }
+      if (cleanStr(json.era)) { draft.era = cleanStr(json.era); touchedB = true; }
+      if (tones.indexOf(json.tone) >= 0) { draft.tone = json.tone; touchedB = true; }
+      if (cleanStr(json.description)) { draft.description = cleanStr(json.description); touchedB = true; }
+      if (typeof json.warnings === 'string') { draft.warnings = trimStr(json.warnings); touchedB = true; }
+      return touchedB;
+    }
+    if (section === 'story') {
+      var touchedS = false;
+      if (cleanStr(json.scenario)) { draft.scenario = cleanStr(json.scenario); touchedS = true; }
+      if (cleanStr(json.opening)) { draft.opening = cleanStr(json.opening); touchedS = true; }
+      var ch = cleanChoices(json.choices);
+      if (ch) { draft.choices = ch; touchedS = true; }
+      return touchedS;
+    }
+    if (section === 'rules') {
+      var touchedR = false;
+      var st = cleanNumItems(json.stats, 3, 18, 11);
+      if (st) { draft.stats = st; touchedR = true; }
+      var tr = cleanNumItems(json.trackers, 0, 20, 10);
+      if (tr) { draft.trackers = tr; touchedR = true; }
+      return touchedR;
+    }
+    if (section === 'lore') {
+      var lo = cleanLore(json.lore);
+      if (!lo) return false;
+      draft.lore = lo;
+      return true;
+    }
+    if (section === 'cast') {
+      var ca = cleanCast(json.cast);
+      if (!ca) return false;
+      draft.cast = ca;
+      return true;
+    }
+    if (section === 'heroes') {
+      var he = cleanHeroes(json.heroes);
+      if (!he) return false;
+      draft.heroes = he;
+      return true;
+    }
+    if (section === 'beats') {
+      var be = cleanBeats(json.beats);
+      if (!be) return false;
+      draft.beats = be;
+      return true;
+    }
+    return false;
+  }
+
+  var aiFillBusy = false;
+  var aiFillStopped = false;
+  function setFillButtonsDisabled(on) {
+    var btns = buildView.querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++) {
+      if (btns[i].getAttribute('data-aifill')) btns[i].disabled = on;
+    }
+  }
+  function setFillStopVisible(section, on) {
+    var btns = buildView.querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++) {
+      if (btns[i].getAttribute('data-aifill-stop') === section) btns[i].style.display = on ? '' : 'none';
+    }
+  }
+  function runAiFill(section) {
+    if (aiFillBusy) return;
+    var status = el('rwf-aifill-status-' + section);
+    aiFillBusy = true;
+    aiFillStopped = false;
+    setFillButtonsDisabled(true);
+    setFillStopVisible(section, true);
+    status.textContent = 'Asking the AI to fill this section…';
+    aiGenerate({ instruction: aiFillInstruction(section), stopSequences: ['@@END@@'] }).then(function (res) {
+      aiFillBusy = false;
+      setFillButtonsDisabled(false);
+      setFillStopVisible(section, false);
+      if (aiFillStopped || res.stopReason === 'user') {
+        status.textContent = 'Stopped. Nothing was changed.';
+        return;
+      }
+      var json = extractJson(res.text);
+      var applied = json ? applyAiFill(section, json) : false;
+      if (!applied) {
+        status.textContent = 'The AI reply could not be read for this section. Nothing was changed — try again.';
+        return;
+      }
+      saveDraft();
+      renderBuild();
+      el('rwf-aifill-status-' + section).textContent = 'AI filled this section. Review and adjust, then save the world in step 8.';
+    }).catch(function () {
+      aiFillBusy = false;
+      setFillButtonsDisabled(false);
+      setFillStopVisible(section, false);
+      status.textContent = 'The AI call failed (the plugin may still be loading, or the service hiccuped). Nothing was changed — try again in a moment.';
+    });
+  }
+  buildView.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (!t.getAttribute) return;
+    var fill = t.getAttribute('data-aifill');
+    if (fill) { runAiFill(fill); return; }
+    if (t.getAttribute('data-aifill-stop')) { aiFillStopped = true; stopAI(); }
   });
 
   // ---------- play ----------
