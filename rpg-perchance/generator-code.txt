@@ -1,0 +1,27 @@
+// ============================================================
+//  RPG WORLD FORGE & ENGINE — lists/code panel
+//  Paste this into the TOP (code/lists) panel of your generator.
+//  The whole app lives in the HTML panel (page.html). This panel
+//  only needs to do one job: import Perchance's AI text plugin
+//  so the app in the HTML panel can call it for world-building
+//  help and for the game-master narration during play.
+// ============================================================
+
+$meta
+  title
+    RPG World Forge & Engine
+  description
+    Build your own RPG worlds step by step (idea, story, rules, lore, cast, heroes, adventure), then play them with an AI game master. Worlds and saves are stored in your browser.
+
+// The AI text plugin. The name "generateText" matters: the HTML
+// panel reaches it as root.generateText and calls it like this:
+//   generateText({instruction: "...", startWith: "...", stopSequences: [...], onChunk: fn})
+// It returns a promise; the awaited result is a boxed String with
+// .generatedText, .text and .stopReason properties. Calling it with
+// {getMetaObject: true} instead returns {countTokens, idealMaxContextTokens}.
+generateText = {import:ai-text-plugin}
+
+// Fallback text for the plain generator output area. The real app
+// renders in the HTML panel below, so this is just a signpost.
+output
+  The forge and engine run in the panel below. Build a world, then play it.

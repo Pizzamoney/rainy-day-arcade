@@ -1,0 +1,1486 @@
+<!-- ============================================================
+  RPG WORLD FORGE & ENGINE — HTML panel
+  Paste this whole file into the HTML panel of your Perchance
+  generator. The code/lists panel only needs the AI text plugin
+  import (see generator-code.txt). Everything else — library,
+  world builder, and the playable engine — runs right here.
+  Worlds and adventure saves are stored in this browser's
+  localStorage, on this generator's own origin.
+  ============================================================ -->
+<style>
+  #rwf-app { --rwf-bg:#10131a; --rwf-panel:#171c26; --rwf-panel2:#1f2635; --rwf-line:#2c3547;
+    --rwf-text:#e8ecf3; --rwf-muted:#9aa7ba; --rwf-accent:#d9a441; --rwf-accent2:#5aa2ff;
+    --rwf-good:#57c785; --rwf-bad:#e05d5d; --rwf-radius:10px;
+    background:var(--rwf-bg); color:var(--rwf-text); font-family:Georgia,'Times New Roman',serif;
+    max-width:1120px; margin:0 auto; padding:14px; border-radius:12px; }
+  #rwf-app * { box-sizing:border-box; }
+  #rwf-app h1, #rwf-app h2, #rwf-app h3 { font-family:Verdana,Geneva,sans-serif; margin:0.2em 0 0.5em 0; }
+  #rwf-app h1 { font-size:1.45rem; letter-spacing:0.04em; }
+  #rwf-app h2 { font-size:1.12rem; }
+  #rwf-app h3 { font-size:0.98rem; color:var(--rwf-accent); }
+  #rwf-app p { line-height:1.45; }
+  .rwf-muted { color:var(--rwf-muted); font-size:0.88rem; }
+  .rwf-topbar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; border-bottom:2px solid var(--rwf-accent); padding-bottom:10px; margin-bottom:14px; }
+  .rwf-topbar .rwf-title { flex:1 1 auto; }
+  .rwf-nav { display:flex; gap:8px; flex-wrap:wrap; }
+  .rwf-btn { font-family:Verdana,Geneva,sans-serif; font-size:0.86rem; background:var(--rwf-panel2); color:var(--rwf-text);
+    border:1px solid var(--rwf-line); border-radius:8px; padding:8px 14px; cursor:pointer; }
+  .rwf-btn:hover { border-color:var(--rwf-accent); }
+  .rwf-btn:disabled { opacity:0.45; cursor:default; }
+  .rwf-btn-primary { background:var(--rwf-accent); color:#171106; border-color:var(--rwf-accent); font-weight:bold; }
+  .rwf-btn-nav.rwf-active { background:var(--rwf-accent); color:#171106; border-color:var(--rwf-accent); font-weight:bold; }
+  .rwf-btn-danger { border-color:var(--rwf-bad); color:#f0b9b9; }
+  .rwf-btn-small { padding:4px 10px; font-size:0.78rem; }
+  .rwf-ai-status { font-size:0.78rem; color:var(--rwf-muted); font-family:Verdana,Geneva,sans-serif; }
+  .rwf-ai-dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:#888; margin-right:5px; vertical-align:middle; }
+  .rwf-ai-dot.rwf-ok { background:var(--rwf-good); }
+  .rwf-ai-dot.rwf-bad { background:var(--rwf-bad); }
+  .rwf-view { display:none; }
+  .rwf-view.rwf-show { display:block; }
+  .rwf-card-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; margin:10px 0 18px 0; }
+  .rwf-card { background:var(--rwf-panel); border:1px solid var(--rwf-line); border-radius:var(--rwf-radius); padding:14px; }
+  .rwf-card h3 { color:var(--rwf-text); margin-top:0; }
+  .rwf-card .rwf-card-meta { color:var(--rwf-muted); font-size:0.82rem; font-family:Verdana,Geneva,sans-serif; margin-bottom:8px; }
+  .rwf-card .rwf-card-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  .rwf-panel { background:var(--rwf-panel); border:1px solid var(--rwf-line); border-radius:var(--rwf-radius); padding:16px; margin-bottom:14px; }
+  .rwf-inp { width:100%; background:#0d1017; color:var(--rwf-text); border:1px solid var(--rwf-line); border-radius:7px;
+    padding:8px 10px; font-size:0.92rem; font-family:inherit; margin:3px 0 10px 0; }
+  .rwf-inp:focus { outline:none; border-color:var(--rwf-accent); }
+  textarea.rwf-inp { min-height:70px; resize:vertical; line-height:1.4; }
+  textarea.rwf-tall { min-height:130px; }
+  .rwf-label { display:block; font-family:Verdana,Geneva,sans-serif; font-size:0.8rem; color:var(--rwf-muted); margin-top:8px; }
+  .rwf-row2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .rwf-row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
+  .rwf-steps { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 14px 0; }
+  .rwf-step-pill { font-family:Verdana,Geneva,sans-serif; font-size:0.78rem; padding:6px 11px; border-radius:20px;
+    border:1px solid var(--rwf-line); background:var(--rwf-panel); color:var(--rwf-muted); cursor:pointer; }
+  .rwf-step-pill.rwf-active { background:var(--rwf-accent); color:#171106; border-color:var(--rwf-accent); font-weight:bold; }
+  .rwf-step-panel { display:none; }
+  .rwf-step-panel.rwf-show { display:block; }
+  .rwf-item-row { background:var(--rwf-panel2); border:1px solid var(--rwf-line); border-radius:8px; padding:10px 12px; margin-bottom:10px; }
+  .rwf-item-row .rwf-inp { margin-bottom:6px; }
+  .rwf-item-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; }
+  .rwf-item-head span { font-family:Verdana,Geneva,sans-serif; font-size:0.8rem; color:var(--rwf-accent); }
+  .rwf-num-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:8px; }
+  .rwf-check-list { list-style:none; padding:0; margin:8px 0; font-family:Verdana,Geneva,sans-serif; font-size:0.88rem; }
+  .rwf-check-list li { padding:5px 0; border-bottom:1px solid var(--rwf-line); }
+  .rwf-check-err { color:var(--rwf-bad); }
+  .rwf-check-warn { color:var(--rwf-accent); }
+  .rwf-check-ok { color:var(--rwf-good); }
+  .rwf-status { font-family:Verdana,Geneva,sans-serif; font-size:0.84rem; color:var(--rwf-accent2); min-height:1.2em; margin:6px 0; }
+  .rwf-play-wrap { display:flex; gap:14px; align-items:flex-start; }
+  .rwf-play-main { flex:1 1 auto; min-width:0; }
+  .rwf-trackers { flex:0 0 250px; background:var(--rwf-panel); border:1px solid var(--rwf-line); border-radius:var(--rwf-radius); padding:12px; }
+  .rwf-trackers h3 { margin-top:2px; }
+  .rwf-tracker { margin-bottom:10px; }
+  .rwf-tracker .rwf-tracker-head { display:flex; justify-content:space-between; font-family:Verdana,Geneva,sans-serif; font-size:0.8rem; }
+  .rwf-tracker .rwf-tracker-val { color:var(--rwf-accent); font-weight:bold; }
+  .rwf-bar { height:8px; background:#0d1017; border-radius:4px; overflow:hidden; margin-top:4px; }
+  .rwf-bar-fill { height:100%; background:var(--rwf-accent2); border-radius:4px; }
+  .rwf-feed { display:flex; flex-direction:column; gap:10px; max-height:62vh; overflow-y:auto; padding:4px 2px; }
+  .rwf-entry { border-radius:9px; padding:11px 13px; line-height:1.55; white-space:pre-wrap; word-wrap:break-word; }
+  .rwf-entry-story { background:var(--rwf-panel); border:1px solid var(--rwf-line); }
+  .rwf-entry-you { background:#22314d; border:1px solid #35507c; align-self:flex-end; max-width:88%; font-style:italic; }
+  .rwf-entry-sys { background:transparent; border:1px dashed var(--rwf-line); color:var(--rwf-muted);
+    font-family:Verdana,Geneva,sans-serif; font-size:0.82rem; text-align:center; align-self:center; }
+  .rwf-choices { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+  .rwf-choice-btn { font-family:Verdana,Geneva,sans-serif; font-size:0.85rem; background:#2a2113; color:#f3d9a4;
+    border:1px solid var(--rwf-accent); border-radius:20px; padding:8px 15px; cursor:pointer; }
+  .rwf-choice-btn:hover { background:var(--rwf-accent); color:#171106; }
+  .rwf-choice-btn:disabled { opacity:0.45; cursor:default; }
+  .rwf-action-row { display:flex; gap:8px; align-items:flex-end; }
+  .rwf-action-row textarea { flex:1 1 auto; min-height:52px; }
+  .rwf-flex-between { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
+  @media (max-width:780px) {
+    .rwf-play-wrap { flex-direction:column; }
+    .rwf-trackers { flex:1 1 auto; width:100%; order:-1; }
+    .rwf-row2, .rwf-row3 { grid-template-columns:1fr; }
+    .rwf-feed { max-height:56vh; }
+  }
+</style>
+
+<div id="rwf-app">
+  <div class="rwf-topbar">
+    <div class="rwf-title">
+      <h1>RPG World Forge &amp; Engine</h1>
+      <div class="rwf-muted">Build a world. Then step inside it.</div>
+    </div>
+    <div class="rwf-nav">
+      <button type="button" class="rwf-btn rwf-btn-nav rwf-active" id="rwf-nav-library">Library</button>
+      <button type="button" class="rwf-btn rwf-btn-nav" id="rwf-nav-build">Build</button>
+      <button type="button" class="rwf-btn rwf-btn-nav" id="rwf-nav-play">Play</button>
+    </div>
+    <div class="rwf-ai-status"><span class="rwf-ai-dot" id="rwf-ai-dot"></span><span id="rwf-ai-status-text">AI: checking…</span></div>
+  </div>
+
+  <!-- ======================= LIBRARY ======================= -->
+  <div class="rwf-view rwf-show" id="rwf-view-library">
+    <div class="rwf-flex-between">
+      <h2>Your Worlds</h2>
+      <button type="button" class="rwf-btn rwf-btn-primary" id="rwf-btn-new-world">+ New World</button>
+    </div>
+    <div class="rwf-card-grid" id="rwf-world-list"></div>
+
+    <h2>Saved Adventures</h2>
+    <div class="rwf-card-grid" id="rwf-save-list"></div>
+
+    <div class="rwf-panel">
+      <h3>Import a World</h3>
+      <p class="rwf-muted">Paste a world JSON below and import it into your library. Export any world from its card or from step 8 of the builder to get its JSON.</p>
+      <textarea class="rwf-inp" id="rwf-import-text" placeholder="Paste world JSON here"></textarea>
+      <button type="button" class="rwf-btn" id="rwf-btn-import">Import World</button>
+      <div class="rwf-status" id="rwf-import-status"></div>
+    </div>
+    <p class="rwf-muted">Worlds and saves live in this browser only (local storage on this page's origin). Export your worlds as JSON to back them up or move them to another browser.</p>
+  </div>
+
+  <!-- ======================= BUILD ======================= -->
+  <div class="rwf-view" id="rwf-view-build">
+    <div class="rwf-flex-between">
+      <h2 id="rwf-build-heading">World Builder</h2>
+      <span class="rwf-muted" id="rwf-draft-note">Draft autosaves in this browser.</span>
+    </div>
+    <div class="rwf-steps" id="rwf-steps"></div>
+
+    <!-- Step 1: Idea & Basics -->
+    <div class="rwf-step-panel rwf-show" id="rwf-step-1">
+      <div class="rwf-panel">
+        <h3>Start from an idea (optional)</h3>
+        <p class="rwf-muted">Write one plain-language idea and let the AI draft the whole world: basics, story, rules, lore, cast, heroes and adventure outline. You can edit everything afterwards.</p>
+        <textarea class="rwf-inp" id="rwf-idea-text" placeholder="Example: a flooded western frontier where riverboat crews smuggle medicine between drowned towns"></textarea>
+        <button type="button" class="rwf-btn rwf-btn-primary" id="rwf-btn-ai-build">AI: Build From My Idea</button>
+        <div class="rwf-status" id="rwf-ai-build-status"></div>
+      </div>
+      <div class="rwf-panel">
+        <h3>Basics</h3>
+        <label class="rwf-label" for="rwf-f-name">World name</label>
+        <input class="rwf-inp" id="rwf-f-name" data-bind="name" type="text">
+        <div class="rwf-row2">
+          <div>
+            <label class="rwf-label" for="rwf-f-author">Author</label>
+            <input class="rwf-inp" id="rwf-f-author" data-bind="author" type="text">
+          </div>
+          <div>
+            <label class="rwf-label" for="rwf-f-genre">Genre</label>
+            <select class="rwf-inp" id="rwf-f-genre" data-bind="genre">
+              <option value="fantasy">Fantasy</option>
+              <option value="dark fantasy">Dark Fantasy</option>
+              <option value="sci-fi">Sci-Fi</option>
+              <option value="modern">Modern</option>
+              <option value="post-apocalyptic">Post-Apocalyptic</option>
+              <option value="western">Western</option>
+              <option value="steampunk">Steampunk</option>
+              <option value="supernatural">Supernatural</option>
+              <option value="custom">Custom</option>
+            </select>
+          </div>
+        </div>
+        <div class="rwf-row2">
+          <div>
+            <label class="rwf-label" for="rwf-f-era">Era</label>
+            <input class="rwf-inp" id="rwf-f-era" data-bind="era" type="text" placeholder="Example: late Bronze Age, year 2149, the Old West">
+          </div>
+          <div>
+            <label class="rwf-label" for="rwf-f-tone">Tone</label>
+            <select class="rwf-inp" id="rwf-f-tone" data-bind="tone">
+              <option value="Hopeful">Hopeful</option>
+              <option value="Light">Light</option>
+              <option value="Wholesome">Wholesome</option>
+              <option value="Gritty">Gritty</option>
+              <option value="Dark">Dark</option>
+              <option value="Bittersweet">Bittersweet</option>
+            </select>
+          </div>
+        </div>
+        <label class="rwf-label" for="rwf-f-description">Description (shown in the library)</label>
+        <textarea class="rwf-inp" id="rwf-f-description" data-bind="description"></textarea>
+        <label class="rwf-label" for="rwf-f-warnings">Content warnings (optional)</label>
+        <input class="rwf-inp" id="rwf-f-warnings" data-bind="warnings" type="text" placeholder="Example: mild violence, spooky themes">
+      </div>
+    </div>
+
+    <!-- Step 2: Story -->
+    <div class="rwf-step-panel" id="rwf-step-2">
+      <div class="rwf-panel">
+        <h3>Story</h3>
+        <label class="rwf-label" for="rwf-f-scenario">Scenario — the situation the game master runs (setting, conflict, what is at stake)</label>
+        <textarea class="rwf-inp rwf-tall" id="rwf-f-scenario" data-bind="scenario"></textarea>
+        <label class="rwf-label" for="rwf-f-opening">Opening scene — the first text the player reads</label>
+        <textarea class="rwf-inp rwf-tall" id="rwf-f-opening" data-bind="opening"></textarea>
+        <h3>Opening choices</h3>
+        <p class="rwf-muted">The first decisions offered to the player. “Where it leads” is a note for the game master, not shown as a spoiler in the button.</p>
+        <div id="rwf-choices-rows"></div>
+        <button type="button" class="rwf-btn" data-add="choices">+ Add Choice</button>
+      </div>
+    </div>
+
+    <!-- Step 3: Rules -->
+    <div class="rwf-step-panel" id="rwf-step-3">
+      <div class="rwf-panel">
+        <h3>Rules: stats &amp; trackers</h3>
+        <p class="rwf-muted">Stats are the hero's abilities, rolled against in skill checks (d20). Trackers are resources and conditions the game master moves up and down as the story unfolds.</p>
+        <div class="rwf-row2">
+          <div>
+            <label class="rwf-label" for="rwf-preset-select">Genre preset</label>
+            <select class="rwf-inp" id="rwf-preset-select"></select>
+          </div>
+          <div>
+            <label class="rwf-label">&nbsp;</label>
+            <button type="button" class="rwf-btn" id="rwf-btn-load-preset">Load Preset (replaces stats &amp; trackers)</button>
+          </div>
+        </div>
+        <h3>Hero stats</h3>
+        <div id="rwf-stats-rows"></div>
+        <button type="button" class="rwf-btn" data-add="stats">+ Add Stat</button>
+        <h3 style="margin-top:18px;">Trackers</h3>
+        <div id="rwf-trackers-rows"></div>
+        <button type="button" class="rwf-btn" data-add="trackers">+ Add Tracker</button>
+      </div>
+    </div>
+
+    <!-- Step 4: Lorebook -->
+    <div class="rwf-step-panel" id="rwf-step-4">
+      <div class="rwf-panel">
+        <h3>Lorebook</h3>
+        <p class="rwf-muted">Facts about your world. When a keyword appears in recent play, that entry is handed to the game master for the next passage. Keywords are comma-separated.</p>
+        <div id="rwf-lore-rows"></div>
+        <button type="button" class="rwf-btn" data-add="lore">+ Add Lore Entry</button>
+      </div>
+    </div>
+
+    <!-- Step 5: Cast -->
+    <div class="rwf-step-panel" id="rwf-step-5">
+      <div class="rwf-panel">
+        <h3>Cast</h3>
+        <p class="rwf-muted">The people (or creatures) the hero can meet. Voice is a short note on how they talk.</p>
+        <div id="rwf-cast-rows"></div>
+        <button type="button" class="rwf-btn" data-add="cast">+ Add Cast Member</button>
+      </div>
+    </div>
+
+    <!-- Step 6: Hero -->
+    <div class="rwf-step-panel" id="rwf-step-6">
+      <div class="rwf-panel">
+        <h3>Hero presets</h3>
+        <p class="rwf-muted">Ready-made heroes a player can pick. Stat values start from your stat list in step 3; adjust them per hero here.</p>
+        <div id="rwf-heroes-rows"></div>
+        <button type="button" class="rwf-btn" data-add="heroes">+ Add Hero</button>
+      </div>
+    </div>
+
+    <!-- Step 7: Adventure -->
+    <div class="rwf-step-panel" id="rwf-step-7">
+      <div class="rwf-panel">
+        <h3>Adventure outline</h3>
+        <p class="rwf-muted">Acts and beats: the loose shape of the story. The game master sees these titles and summaries and steers toward them without forcing them.</p>
+        <div id="rwf-beats-rows"></div>
+        <button type="button" class="rwf-btn" data-add="beats">+ Add Beat</button>
+      </div>
+    </div>
+
+    <!-- Step 8: Test & Export -->
+    <div class="rwf-step-panel" id="rwf-step-8">
+      <div class="rwf-panel">
+        <h3>World check</h3>
+        <ul class="rwf-check-list" id="rwf-checklist"></ul>
+        <div class="rwf-status" id="rwf-save-status"></div>
+        <button type="button" class="rwf-btn rwf-btn-primary" id="rwf-btn-save-world">Save World to Library</button>
+        <button type="button" class="rwf-btn" id="rwf-btn-play-draft">Play This World</button>
+        <h3 style="margin-top:20px;">Export</h3>
+        <p class="rwf-muted">This JSON is your whole world. Copy it, download it, or paste it into the Library import box on any browser.</p>
+        <textarea class="rwf-inp rwf-tall" id="rwf-export-text" readonly></textarea>
+        <button type="button" class="rwf-btn" id="rwf-btn-copy-export">Copy JSON</button>
+        <button type="button" class="rwf-btn" id="rwf-btn-download-export">Download .json</button>
+      </div>
+    </div>
+
+    <div class="rwf-flex-between">
+      <button type="button" class="rwf-btn" id="rwf-btn-step-back">← Back</button>
+      <span class="rwf-muted" id="rwf-step-label"></span>
+      <button type="button" class="rwf-btn rwf-btn-primary" id="rwf-btn-step-next">Next →</button>
+    </div>
+  </div>
+
+  <!-- ======================= PLAY ======================= -->
+  <div class="rwf-view" id="rwf-view-play">
+    <div class="rwf-panel" id="rwf-play-setup">
+      <h2>Start an Adventure</h2>
+      <div class="rwf-row2">
+        <div>
+          <label class="rwf-label" for="rwf-play-world">World</label>
+          <select class="rwf-inp" id="rwf-play-world"></select>
+        </div>
+        <div>
+          <label class="rwf-label" for="rwf-play-hero">Hero</label>
+          <select class="rwf-inp" id="rwf-play-hero"></select>
+        </div>
+      </div>
+      <button type="button" class="rwf-btn rwf-btn-primary" id="rwf-btn-start">Begin Adventure</button>
+      <div class="rwf-status" id="rwf-play-setup-status"></div>
+      <p class="rwf-muted">Or resume any saved adventure from the Library.</p>
+    </div>
+
+    <div id="rwf-play-game" style="display:none;">
+      <div class="rwf-flex-between">
+        <h2 id="rwf-game-title">Adventure</h2>
+        <div>
+          <button type="button" class="rwf-btn rwf-btn-small" id="rwf-btn-stop" style="display:none;">Stop</button>
+          <button type="button" class="rwf-btn rwf-btn-small" id="rwf-btn-restart">Restart</button>
+          <button type="button" class="rwf-btn rwf-btn-small" id="rwf-btn-leave">Save &amp; Leave</button>
+        </div>
+      </div>
+      <div class="rwf-play-wrap">
+        <div class="rwf-play-main">
+          <div class="rwf-feed" id="rwf-feed"></div>
+          <div class="rwf-choices" id="rwf-choices"></div>
+          <div class="rwf-action-row">
+            <textarea class="rwf-inp" id="rwf-action" placeholder="Type what your hero does, then press Do It (or Enter)"></textarea>
+            <button type="button" class="rwf-btn rwf-btn-primary" id="rwf-btn-send">Do It</button>
+          </div>
+          <div class="rwf-status" id="rwf-play-status"></div>
+        </div>
+        <div class="rwf-trackers" id="rwf-trackers-panel">
+          <h3>Hero &amp; World</h3>
+          <div id="rwf-trackers-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- small utilities ----------
+  function el(id) { return document.getElementById(id); }
+  function uid() { return 'id' + Date.now().toString(36) + Math.floor(Math.random() * 100000).toString(36); }
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+  function clampNum(v, lo, hi) { v = Number(v); if (isNaN(v)) v = lo; if (v < lo) v = lo; if (v > hi) v = hi; return v; }
+  function toInt(v, dflt) { var n = parseInt(v, 10); return isNaN(n) ? dflt : n; }
+  function trimStr(s) { return String(s == null ? '' : s).replace(/^\s+/, '').replace(/\s+$/, ''); }
+
+  // ---------- storage ----------
+  var LS_WORLDS = 'rwf.worlds.v1';
+  var LS_SAVES = 'rwf.saves.v1';
+  var LS_DRAFT = 'rwf.draft.v1';
+  var storageOk = true;
+  function lsGet(key) {
+    try { var v = window.localStorage.getItem(key); return v ? JSON.parse(v) : null; }
+    catch (e) { storageOk = false; return null; }
+  }
+  function lsSet(key, val) {
+    try { window.localStorage.setItem(key, JSON.stringify(val)); }
+    catch (e) { storageOk = false; }
+  }
+  var worlds = lsGet(LS_WORLDS) || [];
+  var saves = lsGet(LS_SAVES) || [];
+  function persistWorlds() { lsSet(LS_WORLDS, worlds); }
+  function persistSaves() { lsSet(LS_SAVES, saves); }
+
+  // ---------- world schema ----------
+  function blankWorld() {
+    return {
+      id: uid(), name: 'Untitled World', author: '', genre: 'fantasy', era: '', tone: 'Hopeful',
+      description: '', warnings: '', scenario: '', opening: '',
+      choices: [], stats: [], trackers: [], lore: [], cast: [], heroes: [], beats: []
+    };
+  }
+  function normalizeWorld(w) {
+    var b = blankWorld();
+    if (!w || typeof w !== 'object') return b;
+    var out = {};
+    var k;
+    for (k in b) { out[k] = (w[k] === undefined ? b[k] : w[k]); }
+    if (!out.id) out.id = uid();
+    var listKeys = ['choices', 'stats', 'trackers', 'lore', 'cast', 'heroes', 'beats'];
+    for (var i = 0; i < listKeys.length; i++) {
+      if (!Array.isArray(out[listKeys[i]])) out[listKeys[i]] = [];
+    }
+    return out;
+  }
+  function findWorld(id) {
+    for (var i = 0; i < worlds.length; i++) { if (worlds[i].id === id) return worlds[i]; }
+    return null;
+  }
+  function findSave(id) {
+    for (var i = 0; i < saves.length; i++) { if (saves[i].id === id) return saves[i]; }
+    return null;
+  }
+
+  // ---------- Perchance AI text plugin ----------
+  // The lists panel imports the plugin as "generateText". Panel JS can
+  // reach imported plugins through the root bridge (or as a window
+  // global). Access is defensive: the plugin loads asynchronously.
+  function grabAI() {
+    try { if (typeof root !== 'undefined' && root.generateText !== undefined) return root.generateText; } catch (e) {}
+    try { if (window.generateText !== undefined) return window.generateText; } catch (e) {}
+    return undefined;
+  }
+  var aiFn = grabAI();
+  function refreshAiStatus() {
+    aiFn = grabAI();
+    var dot = el('rwf-ai-dot'), txt = el('rwf-ai-status-text');
+    if (typeof aiFn === 'function') {
+      dot.className = 'rwf-ai-dot rwf-ok';
+      txt.textContent = 'AI: Perchance text plugin ready';
+    } else {
+      dot.className = 'rwf-ai-dot rwf-bad';
+      txt.textContent = 'AI: plugin not found — check the import line in the code panel';
+    }
+  }
+  function waitForAI(timeoutMs) {
+    return new Promise(function (resolve) {
+      var started = Date.now();
+      (function poll() {
+        var fn = grabAI();
+        if (typeof fn === 'function') { aiFn = fn; refreshAiStatus(); resolve(fn); return; }
+        if (Date.now() - started > timeoutMs) { resolve(null); return; }
+        setTimeout(poll, 250);
+      })();
+    });
+  }
+  function countTokens(text) {
+    try {
+      var fn = grabAI();
+      if (typeof fn === 'function') {
+        var meta = fn({ getMetaObject: true });
+        if (meta && typeof meta.countTokens === 'function') return meta.countTokens(text);
+      }
+    } catch (e) {}
+    return Math.ceil(String(text).length / 3.9);
+  }
+  // One AI call. opts: {instruction, stopSequences, onText(fullTextSoFar)}
+  // Resolves to {text, stopReason} — text is the generated text only.
+  var currentHandle = null;
+  function aiGenerate(opts) {
+    return waitForAI(8000).then(function (fn) {
+      if (!fn) throw new Error('AI plugin not available');
+      return new Promise(function (resolve, reject) {
+        var callOpts = {
+          instruction: opts.instruction,
+          stopSequences: opts.stopSequences || []
+        };
+        if (opts.onText) {
+          callOpts.onChunk = function (chunk) {
+            if (chunk && typeof chunk.fullTextSoFar === 'string') {
+              try { opts.onText(chunk.fullTextSoFar); } catch (e) {}
+            }
+          };
+        }
+        var handle;
+        try { handle = fn(callOpts); } catch (e) { reject(e); return; }
+        currentHandle = handle;
+        Promise.resolve(handle).then(function (result) {
+          currentHandle = null;
+          var text = '';
+          if (result && typeof result.generatedText === 'string') text = result.generatedText;
+          else if (result != null) text = String(result);
+          resolve({ text: text, stopReason: result ? result.stopReason : null });
+        }, function (err) {
+          currentHandle = null;
+          reject(err);
+        });
+      });
+    });
+  }
+  function stopAI() {
+    if (currentHandle && typeof currentHandle.stop === 'function') {
+      try { currentHandle.stop(); } catch (e) {}
+    }
+  }
+
+  // ---------- navigation ----------
+  var currentView = 'library';
+  function showView(name) {
+    currentView = name;
+    var views = ['library', 'build', 'play'];
+    for (var i = 0; i < views.length; i++) {
+      el('rwf-view-' + views[i]).className = 'rwf-view' + (views[i] === name ? ' rwf-show' : '');
+      el('rwf-nav-' + views[i]).className = 'rwf-btn rwf-btn-nav' + (views[i] === name ? ' rwf-active' : '');
+    }
+    if (name === 'library') renderLibrary();
+    if (name === 'play') renderPlaySetup();
+  }
+  el('rwf-nav-library').addEventListener('click', function () { showView('library'); });
+  el('rwf-nav-build').addEventListener('click', function () { showView('build'); });
+  el('rwf-nav-play').addEventListener('click', function () { showView('play'); });
+
+  // ---------- library ----------
+  function downloadJson(filename, text) {
+    try {
+      var blob = new Blob([text], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 400);
+    } catch (e) {
+      el('rwf-import-status').textContent = 'Download was blocked here — use Copy on the world card instead.';
+    }
+  }
+  function copyText(text, statusEl) {
+    function done(ok) { if (statusEl) statusEl.textContent = ok ? 'Copied to clipboard.' : 'Copy failed — select the text and copy it manually.'; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+    } else { done(false); }
+  }
+
+  function renderLibrary() {
+    var wl = el('rwf-world-list');
+    if (!worlds.length) {
+      wl.innerHTML = '<div class="rwf-card"><h3>No worlds yet</h3><p class="rwf-muted">Build your first world, or import one from JSON below.</p></div>';
+    } else {
+      var html = '';
+      worlds.forEach(function (w) {
+        html += '<div class="rwf-card"><h3>' + esc(w.name || 'Untitled World') + '</h3>'
+          + '<div class="rwf-card-meta">' + esc(w.genre || '') + (w.era ? ' · ' + esc(w.era) : '') + (w.author ? ' · by ' + esc(w.author) : '') + '</div>'
+          + '<p class="rwf-muted">' + esc(w.description || 'No description yet.') + '</p>'
+          + '<div class="rwf-card-actions">'
+          + '<button type="button" class="rwf-btn rwf-btn-primary rwf-btn-small" data-lib="play" data-id="' + esc(w.id) + '">Play</button>'
+          + '<button type="button" class="rwf-btn rwf-btn-small" data-lib="edit" data-id="' + esc(w.id) + '">Edit</button>'
+          + '<button type="button" class="rwf-btn rwf-btn-small" data-lib="export" data-id="' + esc(w.id) + '">Export</button>'
+          + '<button type="button" class="rwf-btn rwf-btn-small" data-lib="copy" data-id="' + esc(w.id) + '">Copy JSON</button>'
+          + '<button type="button" class="rwf-btn rwf-btn-small rwf-btn-danger" data-lib="delete" data-id="' + esc(w.id) + '">Delete</button>'
+          + '</div></div>';
+      });
+      wl.innerHTML = html;
+    }
+    var sl = el('rwf-save-list');
+    if (!saves.length) {
+      sl.innerHTML = '<div class="rwf-card"><h3>No saved adventures</h3><p class="rwf-muted">Start an adventure from any world and it will be saved here automatically as you play.</p></div>';
+    } else {
+      var html2 = '';
+      saves.forEach(function (s) {
+        var when = s.updatedAt ? new Date(s.updatedAt).toLocaleString() : '';
+        html2 += '<div class="rwf-card"><h3>' + esc(s.name || 'Adventure') + '</h3>'
+          + '<div class="rwf-card-meta">' + esc(s.worldName || '') + ' · ' + esc(s.heroName || '') + (when ? ' · ' + esc(when) : '') + '</div>'
+          + '<div class="rwf-card-actions">'
+          + '<button type="button" class="rwf-btn rwf-btn-primary rwf-btn-small" data-save="resume" data-id="' + esc(s.id) + '">Resume</button>'
+          + '<button type="button" class="rwf-btn rwf-btn-small rwf-btn-danger" data-save="delete" data-id="' + esc(s.id) + '">Delete</button>'
+          + '</div></div>';
+      });
+      sl.innerHTML = html2;
+    }
+  }
+
+  el('rwf-world-list').addEventListener('click', function (ev) {
+    var btn = ev.target;
+    while (btn && !(btn.getAttribute && btn.getAttribute('data-lib'))) btn = btn.parentNode;
+    if (!btn) return;
+    var w = findWorld(btn.getAttribute('data-id'));
+    if (!w) return;
+    var act = btn.getAttribute('data-lib');
+    if (act === 'edit') { loadDraft(JSON.parse(JSON.stringify(w))); showView('build'); }
+    else if (act === 'delete') {
+      if (window.confirm('Delete the world "' + (w.name || 'Untitled') + '" from this browser? Saved adventures from it stay, but will no longer open.')) {
+        worlds = worlds.filter(function (x) { return x.id !== w.id; });
+        persistWorlds(); renderLibrary();
+      }
+    }
+    else if (act === 'export') { downloadJson((w.name || 'world').replace(/\s+/g, '-').toLowerCase() + '.json', JSON.stringify(w, null, 2)); }
+    else if (act === 'copy') { copyText(JSON.stringify(w, null, 2), el('rwf-import-status')); }
+    else if (act === 'play') { showView('play'); el('rwf-play-world').value = w.id; syncHeroOptions(); }
+  });
+  el('rwf-save-list').addEventListener('click', function (ev) {
+    var btn = ev.target;
+    while (btn && !(btn.getAttribute && btn.getAttribute('data-save'))) btn = btn.parentNode;
+    if (!btn) return;
+    var s = findSave(btn.getAttribute('data-id'));
+    if (!s) return;
+    if (btn.getAttribute('data-save') === 'delete') {
+      if (window.confirm('Delete this saved adventure?')) {
+        saves = saves.filter(function (x) { return x.id !== s.id; });
+        persistSaves(); renderLibrary();
+      }
+    } else { resumeSave(s); }
+  });
+  el('rwf-btn-new-world').addEventListener('click', function () {
+    loadDraft(blankWorld());
+    showView('build');
+  });
+  el('rwf-btn-import').addEventListener('click', function () {
+    var status = el('rwf-import-status');
+    var raw = el('rwf-import-text').value;
+    if (!trimStr(raw)) { status.textContent = 'Paste a world JSON first.'; return; }
+    try {
+      var parsed = JSON.parse(raw);
+      var w = normalizeWorld(parsed);
+      if (!parsed.name && !parsed.scenario && !parsed.opening) {
+        status.textContent = 'That JSON does not look like a world (no name, scenario, or opening). Nothing imported.';
+        return;
+      }
+      w.id = uid();
+      worlds.push(w); persistWorlds();
+      el('rwf-import-text').value = '';
+      status.textContent = 'Imported "' + (w.name || 'Untitled World') + '" into your library.';
+      renderLibrary();
+    } catch (e) {
+      status.textContent = 'That was not valid JSON. Nothing imported.';
+    }
+  });
+
+  // ---------- builder ----------
+  var STEP_NAMES = ['Idea & Basics', 'Story', 'Rules', 'Lorebook', 'Cast', 'Hero', 'Adventure', 'Test & Export'];
+  var currentStep = 1;
+  var draft = lsGet(LS_DRAFT);
+  draft = draft ? normalizeWorld(draft) : blankWorld();
+
+  function saveDraft() { lsSet(LS_DRAFT, draft); }
+  function loadDraft(w) {
+    draft = normalizeWorld(w);
+    saveDraft();
+    currentStep = 1;
+    renderBuild();
+  }
+
+  var GENRE_PRESETS = {
+    'fantasy': {
+      stats: [ { name: 'Might', min: 3, max: 18, start: 12 }, { name: 'Agility', min: 3, max: 18, start: 12 }, { name: 'Wits', min: 3, max: 18, start: 11 }, { name: 'Charm', min: 3, max: 18, start: 10 } ],
+      trackers: [ { name: 'Health', min: 0, max: 20, start: 20 }, { name: 'Gold', min: 0, max: 999, start: 15 }, { name: 'Renown', min: 0, max: 100, start: 0 } ]
+    },
+    'dark fantasy': {
+      stats: [ { name: 'Might', min: 3, max: 18, start: 12 }, { name: 'Agility', min: 3, max: 18, start: 11 }, { name: 'Wits', min: 3, max: 18, start: 12 }, { name: 'Resolve', min: 3, max: 18, start: 13 } ],
+      trackers: [ { name: 'Health', min: 0, max: 20, start: 20 }, { name: 'Corruption', min: 0, max: 100, start: 0 }, { name: 'Hope', min: 0, max: 10, start: 6 } ]
+    },
+    'sci-fi': {
+      stats: [ { name: 'Tech', min: 3, max: 18, start: 12 }, { name: 'Reflex', min: 3, max: 18, start: 12 }, { name: 'Intellect', min: 3, max: 18, start: 13 }, { name: 'Charisma', min: 3, max: 18, start: 10 } ],
+      trackers: [ { name: 'Health', min: 0, max: 20, start: 20 }, { name: 'Credits', min: 0, max: 9999, start: 120 }, { name: 'Reputation', min: 0, max: 100, start: 10 } ]
+    },
+    'modern': {
+      stats: [ { name: 'Strength', min: 3, max: 18, start: 11 }, { name: 'Smarts', min: 3, max: 18, start: 12 }, { name: 'Charm', min: 3, max: 18, start: 12 }, { name: 'Luck', min: 3, max: 18, start: 10 } ],
+      trackers: [ { name: 'Health', min: 0, max: 20, start: 20 }, { name: 'Cash', min: 0, max: 9999, start: 200 }, { name: 'Stress', min: 0, max: 10, start: 2 } ]
+    },
+    'post-apocalyptic': {
+      stats: [ { name: 'Toughness', min: 3, max: 18, start: 13 }, { name: 'Scavenging', min: 3, max: 18, start: 12 }, { name: 'Wits', min: 3, max: 18, start: 11 }, { name: 'Charm', min: 3, max: 18, start: 10 } ],
+      trackers: [ { name: 'Health', min: 0, max: 20, start: 20 }, { name: 'Supplies', min: 0, max: 50, start: 8 }, { name: 'Radiation', min: 0, max: 100, start: 0 } ]
+    },
+    'western': {
+      stats: [ { name: 'Grit', min: 3, max: 18, start: 13 }, { name: 'Aim', min: 3, max: 18, start: 12 }, { name: 'Wits', min: 3, max: 18, start: 11 }, { name: 'Charm', min: 3, max: 18, start: 11 } ],
+      trackers: [ { name: 'Health', min: 0, max: 20, start: 20 }, { name: 'Dollars', min: 0, max: 9999, start: 40 }, { name: 'Wanted', min: 0, max: 5, start: 0 } ]
+    },
+    'steampunk': {
+      stats: [ { name: 'Might', min: 3, max: 18, start: 11 }, { name: 'Ingenuity', min: 3, max: 18, start: 13 }, { name: 'Wits', min: 3, max: 18, start: 12 }, { name: 'Charm', min: 3, max: 18, start: 11 } ],
+      trackers: [ { name: 'Health', min: 0, max: 20, start: 20 }, { name: 'Pounds', min: 0, max: 9999, start: 60 }, { name: 'Reputation', min: 0, max: 100, start: 10 } ]
+    },
+    'supernatural': {
+      stats: [ { name: 'Might', min: 3, max: 18, start: 11 }, { name: 'Wits', min: 3, max: 18, start: 13 }, { name: 'Charm', min: 3, max: 18, start: 12 }, { name: 'Occult', min: 3, max: 18, start: 12 } ],
+      trackers: [ { name: 'Health', min: 0, max: 20, start: 20 }, { name: 'Sanity', min: 0, max: 20, start: 20 }, { name: 'Clues', min: 0, max: 99, start: 0 } ]
+    },
+    'custom': {
+      stats: [ { name: 'Body', min: 3, max: 18, start: 11 }, { name: 'Mind', min: 3, max: 18, start: 11 }, { name: 'Heart', min: 3, max: 18, start: 11 } ],
+      trackers: [ { name: 'Health', min: 0, max: 20, start: 20 }, { name: 'Fortune', min: 0, max: 100, start: 10 } ]
+    }
+  };
+
+  function renderSteps() {
+    var html = '';
+    for (var i = 1; i <= 8; i++) {
+      html += '<span class="rwf-step-pill' + (i === currentStep ? ' rwf-active' : '') + '" data-step="' + i + '">' + i + '. ' + STEP_NAMES[i - 1] + '</span>';
+    }
+    el('rwf-steps').innerHTML = html;
+    for (var j = 1; j <= 8; j++) {
+      el('rwf-step-' + j).className = 'rwf-step-panel' + (j === currentStep ? ' rwf-show' : '');
+    }
+    el('rwf-step-label').textContent = 'Step ' + currentStep + ' of 8 — ' + STEP_NAMES[currentStep - 1];
+    el('rwf-btn-step-back').disabled = currentStep === 1;
+    el('rwf-btn-step-next').disabled = currentStep === 8;
+    el('rwf-build-heading').textContent = 'Building: ' + (draft.name || 'Untitled World');
+  }
+  el('rwf-steps').addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (t.getAttribute && t.getAttribute('data-step')) { currentStep = toInt(t.getAttribute('data-step'), 1); renderBuild(); }
+  });
+  el('rwf-btn-step-back').addEventListener('click', function () { if (currentStep > 1) { currentStep--; renderBuild(); } });
+  el('rwf-btn-step-next').addEventListener('click', function () { if (currentStep < 8) { currentStep++; renderBuild(); } });
+
+  function rowHead(label) {
+    return '<div class="rwf-item-head"><span>' + esc(label) + '</span>'
+      + '<button type="button" class="rwf-btn rwf-btn-small rwf-btn-danger" data-del-this="1">Remove</button></div>';
+  }
+  function renderRows() {
+    // choices
+    var html = '';
+    draft.choices.forEach(function (c, i) {
+      html += '<div class="rwf-item-row" data-row="choices" data-idx="' + i + '">' + rowHead('Choice ' + (i + 1))
+        + '<label class="rwf-label">Label (the button the player sees)</label>'
+        + '<input class="rwf-inp" type="text" data-list="choices" data-idx="' + i + '" data-field="label" value="' + esc(c.label || '') + '">'
+        + '<label class="rwf-label">Where it leads (a note for the game master)</label>'
+        + '<input class="rwf-inp" type="text" data-list="choices" data-idx="' + i + '" data-field="leads" value="' + esc(c.leads || '') + '">'
+        + '</div>';
+    });
+    el('rwf-choices-rows').innerHTML = html || '<p class="rwf-muted">No opening choices yet.</p>';
+
+    // stats + trackers share a renderer
+    function numRows(listName, labelSingular) {
+      var h = '';
+      draft[listName].forEach(function (s, i) {
+        h += '<div class="rwf-item-row" data-row="' + listName + '" data-idx="' + i + '">' + rowHead(labelSingular + ' ' + (i + 1))
+          + '<label class="rwf-label">Name</label>'
+          + '<input class="rwf-inp" type="text" data-list="' + listName + '" data-idx="' + i + '" data-field="name" value="' + esc(s.name || '') + '">'
+          + '<div class="rwf-row3">'
+          + '<div><label class="rwf-label">Min</label><input class="rwf-inp" type="number" data-list="' + listName + '" data-idx="' + i + '" data-field="min" value="' + esc(s.min) + '"></div>'
+          + '<div><label class="rwf-label">Max</label><input class="rwf-inp" type="number" data-list="' + listName + '" data-idx="' + i + '" data-field="max" value="' + esc(s.max) + '"></div>'
+          + '<div><label class="rwf-label">Start</label><input class="rwf-inp" type="number" data-list="' + listName + '" data-idx="' + i + '" data-field="start" value="' + esc(s.start) + '"></div>'
+          + '</div></div>';
+      });
+      return h;
+    }
+    el('rwf-stats-rows').innerHTML = numRows('stats', 'Stat') || '<p class="rwf-muted">No stats yet. Load a genre preset or add one.</p>';
+    el('rwf-trackers-rows').innerHTML = numRows('trackers', 'Tracker') || '<p class="rwf-muted">No trackers yet. Load a genre preset or add one.</p>';
+
+    // lore
+    html = '';
+    draft.lore.forEach(function (l, i) {
+      html += '<div class="rwf-item-row" data-row="lore" data-idx="' + i + '">' + rowHead('Lore ' + (i + 1))
+        + '<label class="rwf-label">Title</label>'
+        + '<input class="rwf-inp" type="text" data-list="lore" data-idx="' + i + '" data-field="title" value="' + esc(l.title || '') + '">'
+        + '<label class="rwf-label">Keywords (comma-separated)</label>'
+        + '<input class="rwf-inp" type="text" data-list="lore" data-idx="' + i + '" data-field="keywords" value="' + esc(l.keywords || '') + '">'
+        + '<label class="rwf-label">The lore itself</label>'
+        + '<textarea class="rwf-inp" data-list="lore" data-idx="' + i + '" data-field="text">' + esc(l.text || '') + '</textarea>'
+        + '</div>';
+    });
+    el('rwf-lore-rows').innerHTML = html || '<p class="rwf-muted">No lore entries yet.</p>';
+
+    // cast
+    html = '';
+    draft.cast.forEach(function (c, i) {
+      html += '<div class="rwf-item-row" data-row="cast" data-idx="' + i + '">' + rowHead('Cast ' + (i + 1))
+        + '<div class="rwf-row2">'
+        + '<div><label class="rwf-label">Name</label><input class="rwf-inp" type="text" data-list="cast" data-idx="' + i + '" data-field="name" value="' + esc(c.name || '') + '"></div>'
+        + '<div><label class="rwf-label">Role</label><input class="rwf-inp" type="text" data-list="cast" data-idx="' + i + '" data-field="role" value="' + esc(c.role || '') + '"></div>'
+        + '</div>'
+        + '<label class="rwf-label">Personality</label>'
+        + '<input class="rwf-inp" type="text" data-list="cast" data-idx="' + i + '" data-field="personality" value="' + esc(c.personality || '') + '">'
+        + '<label class="rwf-label">Appearance</label>'
+        + '<input class="rwf-inp" type="text" data-list="cast" data-idx="' + i + '" data-field="appearance" value="' + esc(c.appearance || '') + '">'
+        + '<label class="rwf-label">Voice (how they talk)</label>'
+        + '<input class="rwf-inp" type="text" data-list="cast" data-idx="' + i + '" data-field="voice" value="' + esc(c.voice || '') + '">'
+        + '</div>';
+    });
+    el('rwf-cast-rows').innerHTML = html || '<p class="rwf-muted">No cast members yet.</p>';
+
+    // heroes
+    html = '';
+    draft.heroes.forEach(function (h, i) {
+      var statInputs = '';
+      draft.stats.forEach(function (s) {
+        var v = (h.stats && h.stats[s.name] !== undefined) ? h.stats[s.name] : s.start;
+        statInputs += '<div><label class="rwf-label">' + esc(s.name || 'Stat') + '</label>'
+          + '<input class="rwf-inp" type="number" data-hero="' + i + '" data-stat="' + esc(s.name || '') + '" value="' + esc(v) + '"></div>';
+      });
+      html += '<div class="rwf-item-row" data-row="heroes" data-idx="' + i + '">' + rowHead('Hero ' + (i + 1))
+        + '<label class="rwf-label">Hero name</label>'
+        + '<input class="rwf-inp" type="text" data-list="heroes" data-idx="' + i + '" data-field="name" value="' + esc(h.name || '') + '">'
+        + (draft.stats.length ? '<div class="rwf-num-grid">' + statInputs + '</div>' : '<p class="rwf-muted">Add stats in step 3 to set this hero\'s values.</p>')
+        + '</div>';
+    });
+    el('rwf-heroes-rows').innerHTML = html || '<p class="rwf-muted">No hero presets yet.</p>';
+
+    // beats
+    html = '';
+    draft.beats.forEach(function (b, i) {
+      html += '<div class="rwf-item-row" data-row="beats" data-idx="' + i + '">' + rowHead('Beat ' + (i + 1))
+        + '<label class="rwf-label">Title</label>'
+        + '<input class="rwf-inp" type="text" data-list="beats" data-idx="' + i + '" data-field="title" value="' + esc(b.title || '') + '">'
+        + '<label class="rwf-label">Summary</label>'
+        + '<textarea class="rwf-inp" data-list="beats" data-idx="' + i + '" data-field="summary">' + esc(b.summary || '') + '</textarea>'
+        + '</div>';
+    });
+    el('rwf-beats-rows').innerHTML = html || '<p class="rwf-muted">No beats yet. The adventure can still run on scenario and opening alone.</p>';
+  }
+
+  function fillBasicFields() {
+    el('rwf-f-name').value = draft.name || '';
+    el('rwf-f-author').value = draft.author || '';
+    el('rwf-f-genre').value = draft.genre || 'fantasy';
+    el('rwf-f-era').value = draft.era || '';
+    el('rwf-f-tone').value = draft.tone || 'Hopeful';
+    el('rwf-f-description').value = draft.description || '';
+    el('rwf-f-warnings').value = draft.warnings || '';
+    el('rwf-f-scenario').value = draft.scenario || '';
+    el('rwf-f-opening').value = draft.opening || '';
+    var ps = el('rwf-preset-select');
+    if (!ps.options.length) {
+      var genres = ['fantasy', 'dark fantasy', 'sci-fi', 'modern', 'post-apocalyptic', 'western', 'steampunk', 'supernatural', 'custom'];
+      genres.forEach(function (g) {
+        var o = document.createElement('option'); o.value = g; o.textContent = g; ps.appendChild(o);
+      });
+    }
+    ps.value = GENRE_PRESETS[draft.genre] ? draft.genre : 'fantasy';
+  }
+
+  function renderChecklist() {
+    var items = [];
+    function add(level, text) { items.push({ level: level, text: text }); }
+    if (trimStr(draft.name)) add('ok', 'World has a name'); else add('err', 'World needs a name');
+    if (trimStr(draft.scenario)) add('ok', 'Scenario is written'); else add('err', 'No scenario — the game master has nothing to run (step 2)');
+    if (trimStr(draft.opening)) add('ok', 'Opening scene is written'); else add('err', 'No opening scene — the player would start in a void (step 2)');
+    if (draft.choices.length) add('ok', draft.choices.length + ' opening choice(s)'); else add('warn', 'No opening choices — the player can still type free actions (step 2)');
+    if (draft.stats.length) add('ok', draft.stats.length + ' hero stat(s)'); else add('err', 'No hero stats — skill checks will have nothing to roll against (step 3)');
+    if (draft.trackers.length) add('ok', draft.trackers.length + ' tracker(s)'); else add('warn', 'No trackers — health, gold and the like will not move (step 3)');
+    if (draft.lore.length) add('ok', draft.lore.length + ' lore entr(ies)'); else add('warn', 'No lorebook entries — the world will feel thin (step 4)');
+    if (draft.cast.length) add('ok', draft.cast.length + ' cast member(s)'); else add('warn', 'Empty cast — nobody for the hero to meet (step 5)');
+    if (draft.heroes.length) add('ok', draft.heroes.length + ' hero preset(s)'); else add('err', 'No hero presets — nobody to play as (step 6)');
+    if (draft.beats.length) add('ok', draft.beats.length + ' adventure beat(s)'); else add('warn', 'No adventure outline — optional, but it gives the story a spine (step 7)');
+    var seen = {}, dup = null;
+    draft.stats.concat(draft.trackers).forEach(function (s) { if (s.name) { if (seen[s.name]) dup = s.name; seen[s.name] = true; } });
+    if (dup) add('warn', 'A stat and a tracker share the name "' + dup + '" — their values will collide in play');
+    var html = '';
+    items.forEach(function (it) {
+      var mark = it.level === 'err' ? '✗' : (it.level === 'warn' ? '!' : '✓');
+      html += '<li class="rwf-check-' + it.level + '">' + mark + ' ' + esc(it.text) + '</li>';
+    });
+    el('rwf-checklist').innerHTML = html;
+    el('rwf-export-text').value = JSON.stringify(draft, null, 2);
+    return items;
+  }
+
+  function renderBuild() {
+    fillBasicFields();
+    renderRows();
+    renderSteps();
+    if (currentStep === 8) renderChecklist();
+  }
+
+  // Delegated editing: any input inside the build view updates the draft.
+  var buildView = el('rwf-view-build');
+  function handleBuildInput(ev) {
+    var t = ev.target;
+    if (!t.getAttribute) return;
+    var bind = t.getAttribute('data-bind');
+    if (bind) { draft[bind] = t.value; saveDraft(); return; }
+    var list = t.getAttribute('data-list');
+    if (list) {
+      var idx = toInt(t.getAttribute('data-idx'), 0);
+      var field = t.getAttribute('data-field');
+      var item = draft[list][idx];
+      if (!item) return;
+      if (field === 'min' || field === 'max' || field === 'start') item[field] = toInt(t.value, 0);
+      else item[field] = t.value;
+      saveDraft();
+      if (list === 'stats' && field === 'name') renderRows(); // hero step keys off stat names
+      return;
+    }
+    var hero = t.getAttribute('data-hero');
+    if (hero !== null && hero !== undefined && t.getAttribute('data-stat') !== null) {
+      var h = draft.heroes[toInt(hero, 0)];
+      if (h) { if (!h.stats) h.stats = {}; h.stats[t.getAttribute('data-stat')] = toInt(t.value, 0); saveDraft(); }
+    }
+  }
+  buildView.addEventListener('input', handleBuildInput);
+  buildView.addEventListener('change', handleBuildInput);
+
+  buildView.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (t.getAttribute && t.getAttribute('data-add')) {
+      var list = t.getAttribute('data-add');
+      if (list === 'choices') draft.choices.push({ label: '', leads: '' });
+      else if (list === 'stats') draft.stats.push({ name: 'New Stat', min: 3, max: 18, start: 10 });
+      else if (list === 'trackers') draft.trackers.push({ name: 'New Tracker', min: 0, max: 20, start: 10 });
+      else if (list === 'lore') draft.lore.push({ title: '', keywords: '', text: '' });
+      else if (list === 'cast') draft.cast.push({ name: '', role: '', personality: '', appearance: '', voice: '' });
+      else if (list === 'heroes') draft.heroes.push({ name: '', stats: {} });
+      else if (list === 'beats') draft.beats.push({ title: '', summary: '' });
+      saveDraft(); renderRows();
+      return;
+    }
+    if (t.getAttribute && t.getAttribute('data-del-this')) {
+      var row = t;
+      while (row && !(row.getAttribute && row.getAttribute('data-row'))) row = row.parentNode;
+      if (!row) return;
+      var listName = row.getAttribute('data-row');
+      var idx = toInt(row.getAttribute('data-idx'), 0);
+      draft[listName].splice(idx, 1);
+      saveDraft(); renderRows();
+    }
+  });
+
+  el('rwf-btn-load-preset').addEventListener('click', function () {
+    var g = el('rwf-preset-select').value;
+    var preset = GENRE_PRESETS[g] || GENRE_PRESETS['fantasy'];
+    draft.stats = JSON.parse(JSON.stringify(preset.stats));
+    draft.trackers = JSON.parse(JSON.stringify(preset.trackers));
+    saveDraft(); renderRows();
+  });
+
+  el('rwf-btn-save-world').addEventListener('click', function () {
+    var status = el('rwf-save-status');
+    var existing = findWorld(draft.id);
+    var copy = normalizeWorld(JSON.parse(JSON.stringify(draft)));
+    if (existing) {
+      worlds[worlds.indexOf(existing)] = copy;
+      status.textContent = 'Updated "' + (copy.name || 'Untitled World') + '" in your library.';
+    } else {
+      worlds.push(copy);
+      status.textContent = 'Saved "' + (copy.name || 'Untitled World') + '" to your library.';
+    }
+    persistWorlds();
+  });
+  el('rwf-btn-copy-export').addEventListener('click', function () {
+    copyText(el('rwf-export-text').value, el('rwf-save-status'));
+  });
+  el('rwf-btn-download-export').addEventListener('click', function () {
+    downloadJson((draft.name || 'world').replace(/\s+/g, '-').toLowerCase() + '.json', el('rwf-export-text').value);
+  });
+  el('rwf-btn-play-draft').addEventListener('click', function () {
+    el('rwf-btn-save-world').click();
+    showView('play');
+    el('rwf-play-world').value = draft.id;
+    syncHeroOptions();
+  });
+
+  // ---------- AI: build a world from an idea ----------
+  function extractJson(text) {
+    var a = text.indexOf('@@JSON@@');
+    var b = text.indexOf('@@END@@');
+    var slice = (a >= 0 && b > a) ? text.substring(a + 8, b) : text;
+    var open = slice.indexOf('{');
+    var close = slice.lastIndexOf('}');
+    if (open < 0 || close <= open) return null;
+    try { return JSON.parse(slice.substring(open, close + 1)); } catch (e) { return null; }
+  }
+  el('rwf-btn-ai-build').addEventListener('click', function () {
+    var idea = trimStr(el('rwf-idea-text').value);
+    var status = el('rwf-ai-build-status');
+    if (!idea) { status.textContent = 'Write your idea in the box above first.'; return; }
+    var btn = el('rwf-btn-ai-build');
+    btn.disabled = true;
+    status.textContent = 'Asking the AI to draft your world (part 1 of 2: basics, story, rules, heroes)…';
+    var part1Instruction =
+      'You are a world designer for a text role-playing game. Design a complete, playable game world from the idea below.\n'
+      + 'IDEA: ' + idea + '\n\n'
+      + 'Reply with ONLY a JSON object, wrapped between the markers @@JSON@@ and @@END@@, with no other text.\n'
+      + 'The JSON object must have these fields:\n'
+      + '- name: the world name (string)\n'
+      + '- genre: exactly one of: fantasy, dark fantasy, sci-fi, modern, post-apocalyptic, western, steampunk, supernatural, custom\n'
+      + '- era: the era or time period (short string)\n'
+      + '- tone: exactly one of: Hopeful, Light, Wholesome, Gritty, Dark, Bittersweet\n'
+      + '- description: two or three sentences describing the world for a library listing\n'
+      + '- warnings: content warnings as a short string, or an empty string\n'
+      + '- scenario: a rich paragraph describing the setting, the central conflict, and what is at stake. This briefs the game master.\n'
+      + '- opening: the opening scene the player reads first, three to five vivid sentences, second person\n'
+      + '- choices: an array of exactly 3 objects, each with label (the choice text) and leads (a short private note on where it leads)\n'
+      + '- stats: an array of exactly 4 objects, each with name, min (3), max (18), and start (a value between 9 and 14)\n'
+      + '- trackers: an array of exactly 3 objects, each with name, min, max, and start. The first must be Health with min 0, max 20, start 20.\n'
+      + '- heroes: an array of exactly 2 objects, each with name and stats, where stats is an object mapping each stat name above to a starting value within its min and max\n'
+      + 'Keep all content suitable for a general audience. No explicit content.';
+    aiGenerate({ instruction: part1Instruction, stopSequences: ['@@END@@'] }).then(function (r1) {
+      var p1 = extractJson(r1.text);
+      if (!p1) {
+        status.textContent = 'The AI reply could not be read as a world draft. Nothing was changed — try again, or build by hand.';
+        btn.disabled = false;
+        return;
+      }
+      status.textContent = 'Part 1 drafted. Asking for part 2 of 2: lorebook, cast, adventure outline…';
+      var part2Instruction =
+        'You are a world designer for a text role-playing game. A world is being designed from this idea:\n'
+        + 'IDEA: ' + idea + '\n'
+        + 'WORLD NAME: ' + (p1.name || 'Untitled') + '\n'
+        + 'SCENARIO: ' + (p1.scenario || '') + '\n\n'
+        + 'Reply with ONLY a JSON object, wrapped between the markers @@JSON@@ and @@END@@, with no other text.\n'
+        + 'The JSON object must have these fields:\n'
+        + '- lore: an array of exactly 3 objects, each with title, keywords (comma-separated words that should trigger this entry), and text (two or three sentences of world fact)\n'
+        + '- cast: an array of exactly 3 objects, each with name, role, personality, appearance, and voice (how they talk, a few words)\n'
+        + '- beats: an array of exactly 4 objects, each with title and summary (one sentence), forming a loose adventure arc that fits the scenario\n'
+        + 'Keep all content suitable for a general audience. No explicit content.';
+      return aiGenerate({ instruction: part2Instruction, stopSequences: ['@@END@@'] }).then(function (r2) {
+        var p2 = extractJson(r2.text);
+        var merged = normalizeWorld({
+          id: draft.id,
+          name: p1.name, genre: p1.genre, era: p1.era, tone: p1.tone,
+          description: p1.description, warnings: p1.warnings, scenario: p1.scenario,
+          opening: p1.opening, choices: p1.choices, stats: p1.stats, trackers: p1.trackers,
+          heroes: p1.heroes,
+          lore: p2 ? p2.lore : [], cast: p2 ? p2.cast : [], beats: p2 ? p2.beats : [],
+          author: draft.author
+        });
+        draft = merged;
+        saveDraft();
+        renderBuild();
+        status.textContent = p2
+          ? 'World drafted. Walk the steps to review and adjust, then save it in step 8.'
+          : 'Basics, story, rules and heroes drafted. Part 2 (lore, cast, beats) did not come through — add those in steps 4, 5 and 7, then save in step 8.';
+        btn.disabled = false;
+      });
+    }).catch(function () {
+      status.textContent = 'The AI call failed (the plugin may still be loading, or the service hiccuped). Nothing was changed — try again in a moment.';
+      btn.disabled = false;
+    });
+  });
+
+  // ---------- play ----------
+  var game = null;      // active save object
+  var gameWorld = null; // world the active save belongs to
+  var busy = false;
+
+  function renderPlaySetup() {
+    var sel = el('rwf-play-world');
+    var prev = sel.value;
+    sel.innerHTML = '';
+    worlds.forEach(function (w) {
+      var o = document.createElement('option');
+      o.value = w.id; o.textContent = w.name || 'Untitled World';
+      sel.appendChild(o);
+    });
+    if (prev && findWorld(prev)) sel.value = prev;
+    syncHeroOptions();
+    if (!game) {
+      el('rwf-play-setup').style.display = '';
+      el('rwf-play-game').style.display = 'none';
+    }
+  }
+  function syncHeroOptions() {
+    var w = findWorld(el('rwf-play-world').value);
+    var sel = el('rwf-play-hero');
+    sel.innerHTML = '';
+    if (w) {
+      w.heroes.forEach(function (h, i) {
+        var o = document.createElement('option');
+        o.value = i; o.textContent = h.name || ('Hero ' + (i + 1));
+        sel.appendChild(o);
+      });
+      if (!w.heroes.length) {
+        var o2 = document.createElement('option');
+        o2.value = ''; o2.textContent = '(this world has no hero presets)';
+        sel.appendChild(o2);
+      }
+    }
+  }
+  el('rwf-play-world').addEventListener('change', syncHeroOptions);
+
+  function initialValues(world, hero) {
+    var values = {};
+    world.stats.forEach(function (s) {
+      var v = (hero && hero.stats && hero.stats[s.name] !== undefined) ? hero.stats[s.name] : s.start;
+      values[s.name] = clampNum(v, s.min, s.max);
+    });
+    world.trackers.forEach(function (t) {
+      values[t.name] = clampNum(t.start, t.min, t.max);
+    });
+    return values;
+  }
+
+  function startAdventure(world, hero, heroName) {
+    var save = {
+      id: uid(),
+      name: heroName + ' in ' + (world.name || 'Untitled World'),
+      worldId: world.id, worldName: world.name || 'Untitled World', heroName: heroName,
+      values: initialValues(world, hero),
+      feed: [], choices: [],
+      createdAt: Date.now(), updatedAt: Date.now()
+    };
+    if (trimStr(world.opening)) save.feed.push({ kind: 'story', text: world.opening });
+    else save.feed.push({ kind: 'story', text: 'The adventure begins.' });
+    save.choices = world.choices.map(function (c) { return { label: c.label || '', leads: c.leads || '' }; });
+    saves.unshift(save);
+    persistSaves();
+    openGame(save, world);
+  }
+  el('rwf-btn-start').addEventListener('click', function () {
+    var status = el('rwf-play-setup-status');
+    var w = findWorld(el('rwf-play-world').value);
+    if (!w) { status.textContent = 'Pick a world first — or build one.'; return; }
+    var heroIdx = toInt(el('rwf-play-hero').value, -1);
+    var hero = w.heroes[heroIdx];
+    if (!hero) { status.textContent = 'This world has no hero presets yet. Add one in step 6 of the builder.'; return; }
+    startAdventure(w, hero, hero.name || 'Hero');
+  });
+
+  function resumeSave(save) {
+    var w = findWorld(save.worldId);
+    if (!w) { window.alert('The world for this adventure is no longer in this browser, so it cannot be opened.'); return; }
+    showView('play');
+    openGame(save, w);
+  }
+
+  function openGame(save, world) {
+    game = save; gameWorld = world;
+    el('rwf-play-setup').style.display = 'none';
+    el('rwf-play-game').style.display = '';
+    el('rwf-game-title').textContent = (world.name || 'Adventure') + ' — ' + (save.heroName || 'Hero');
+    renderFeed();
+    renderTrackers();
+    renderChoices();
+    el('rwf-play-status').textContent = storageOk ? '' : 'Note: browser storage is unavailable, so this adventure cannot be kept between visits.';
+  }
+  function closeGame() {
+    game = null; gameWorld = null;
+    el('rwf-play-game').style.display = 'none';
+    el('rwf-play-setup').style.display = '';
+    renderPlaySetup();
+  }
+  el('rwf-btn-leave').addEventListener('click', function () {
+    if (game) { game.updatedAt = Date.now(); persistSaves(); }
+    closeGame();
+    showView('library');
+  });
+  el('rwf-btn-restart').addEventListener('click', function () {
+    if (!game || !gameWorld) return;
+    if (!window.confirm('Restart this adventure from the opening? The current progress will be replaced.')) return;
+    var hero = null;
+    gameWorld.heroes.forEach(function (h) { if ((h.name || 'Hero') === game.heroName) hero = h; });
+    var fresh = {
+      id: game.id, name: game.name, worldId: game.worldId, worldName: game.worldName,
+      heroName: game.heroName, values: initialValues(gameWorld, hero), feed: [], choices: [],
+      createdAt: game.createdAt, updatedAt: Date.now()
+    };
+    fresh.feed.push({ kind: 'story', text: trimStr(gameWorld.opening) || 'The adventure begins.' });
+    fresh.choices = gameWorld.choices.map(function (c) { return { label: c.label || '', leads: c.leads || '' }; });
+    var idx = saves.indexOf(game);
+    if (idx >= 0) saves[idx] = fresh;
+    game = fresh;
+    persistSaves();
+    renderFeed(); renderTrackers(); renderChoices();
+  });
+  el('rwf-btn-stop').addEventListener('click', function () { stopAI(); });
+
+  function persistGame() {
+    if (!game) return;
+    game.updatedAt = Date.now();
+    if (game.feed.length > 240) game.feed = game.feed.slice(game.feed.length - 240);
+    persistSaves();
+  }
+
+  function renderFeed() {
+    var feed = el('rwf-feed');
+    var html = '';
+    (game ? game.feed : []).forEach(function (entry) {
+      html += '<div class="rwf-entry rwf-entry-' + esc(entry.kind) + '">' + esc(entry.text) + '</div>';
+    });
+    feed.innerHTML = html;
+    feed.scrollTop = feed.scrollHeight;
+  }
+  function pushFeed(kind, text) {
+    if (!game) return null;
+    var entry = { kind: kind, text: text };
+    game.feed.push(entry);
+    var feed = el('rwf-feed');
+    var div = document.createElement('div');
+    div.className = 'rwf-entry rwf-entry-' + kind;
+    div.textContent = text;
+    feed.appendChild(div);
+    feed.scrollTop = feed.scrollHeight;
+    return div;
+  }
+
+  function renderTrackers() {
+    var list = el('rwf-trackers-list');
+    if (!game || !gameWorld) { list.innerHTML = ''; return; }
+    var html = '<div class="rwf-muted" style="margin-bottom:8px;">' + esc(game.heroName) + '</div>';
+    function block(item, isStat) {
+      var v = game.values[item.name];
+      if (v === undefined) v = item.start;
+      var span = item.max - item.min;
+      var pct = span > 0 ? Math.round(((v - item.min) / span) * 100) : 0;
+      if (pct < 0) pct = 0; if (pct > 100) pct = 100;
+      return '<div class="rwf-tracker"><div class="rwf-tracker-head"><span>' + esc(item.name) + (isStat ? ' (stat)' : '') + '</span>'
+        + '<span class="rwf-tracker-val">' + esc(v) + ' / ' + esc(item.max) + '</span></div>'
+        + '<div class="rwf-bar"><div class="rwf-bar-fill" style="width:' + pct + '%"></div></div></div>';
+    }
+    gameWorld.stats.forEach(function (s) { html += block(s, true); });
+    gameWorld.trackers.forEach(function (t) { html += block(t, false); });
+    list.innerHTML = html;
+  }
+
+  var DEFAULT_CHOICES = ['Look around carefully', 'Talk to whoever is near', 'Rest a moment'];
+  function renderChoices() {
+    var box = el('rwf-choices');
+    box.innerHTML = '';
+    if (!game) return;
+    var list = (game.choices && game.choices.length)
+      ? game.choices
+      : DEFAULT_CHOICES.map(function (label) { return { label: label, leads: '' }; });
+    list.forEach(function (c) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'rwf-choice-btn';
+      b.textContent = c.label;
+      b.disabled = busy;
+      b.addEventListener('click', function () {
+        var action = c.label + (c.leads ? ' (' + c.leads + ')' : '');
+        doPlayerAction(action);
+      });
+      box.appendChild(b);
+    });
+  }
+  function setBusy(on) {
+    busy = on;
+    el('rwf-btn-send').disabled = on;
+    el('rwf-btn-stop').style.display = on ? '' : 'none';
+    var btns = el('rwf-choices').querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++) btns[i].disabled = on;
+  }
+
+  // ---------- prompt assembly ----------
+  function matchedLore(world, recentText) {
+    var hay = recentText.toLowerCase();
+    var matched = [];
+    world.lore.forEach(function (l) {
+      var keys = String(l.keywords || '').split(',');
+      for (var i = 0; i < keys.length; i++) {
+        var k = trimStr(keys[i]).toLowerCase();
+        if (k && hay.indexOf(k) >= 0) { matched.push(l); return; }
+      }
+    });
+    return matched.slice(0, 4);
+  }
+  function recentStoryText(n) {
+    if (!game) return '';
+    var lines = [];
+    var entries = game.feed.slice(-n);
+    entries.forEach(function (e) {
+      if (e.kind === 'story') lines.push('GM: ' + e.text);
+      else if (e.kind === 'you') lines.push('PLAYER: ' + e.text);
+    });
+    return lines.join('\n');
+  }
+  function valuesText(world) {
+    var parts = [];
+    world.stats.forEach(function (s) { parts.push(s.name + ': ' + game.values[s.name] + ' (range ' + s.min + ' to ' + s.max + ')'); });
+    world.trackers.forEach(function (t) { parts.push(t.name + ': ' + game.values[t.name] + ' (range ' + t.min + ' to ' + t.max + ')'); });
+    return parts.join('; ');
+  }
+  function buildPrompt(actionText, checkOutcome) {
+    var world = gameWorld;
+    var recent = recentStoryText(10);
+    var lore = matchedLore(world, actionText + '\n' + recent);
+    var loreText = lore.length
+      ? lore.map(function (l) { return '- ' + (l.title || 'Lore') + ': ' + (l.text || ''); }).join('\n')
+      : '(none triggered this turn)';
+    var castText = world.cast.length
+      ? world.cast.map(function (c) {
+          return '- ' + (c.name || 'Someone') + ' (' + (c.role || 'character') + '): ' + (c.personality || '')
+            + (c.appearance ? ' Looks: ' + c.appearance + '.' : '') + (c.voice ? ' Voice: ' + c.voice + '.' : '');
+        }).join('\n')
+      : '(no named cast)';
+    var beatsText = world.beats.length
+      ? world.beats.map(function (b, i) { return (i + 1) + '. ' + (b.title || 'Beat') + ' — ' + (b.summary || ''); }).join('\n')
+      : '(no outline; improvise from the scenario)';
+    var prompt =
+      'You are the game master of a text role-playing game. Narrate in second person, present tense, vivid but concise. Keep everything suitable for a general audience: no explicit content.\n\n'
+      + 'WORLD: ' + (world.name || 'Untitled') + ' — ' + (world.genre || '') + (world.era ? ', ' + world.era : '') + '. Tone: ' + (world.tone || 'Hopeful') + '.\n'
+      + 'WORLD DESCRIPTION: ' + (world.description || '') + '\n'
+      + 'SCENARIO: ' + (world.scenario || '') + '\n'
+      + 'ADVENTURE OUTLINE (steer loosely toward these beats, in order, without forcing them):\n' + beatsText + '\n'
+      + 'CAST:\n' + castText + '\n'
+      + 'RELEVANT LORE:\n' + loreText + '\n'
+      + 'HERO: ' + (game.heroName || 'the hero') + '\n'
+      + 'CURRENT STATS AND TRACKERS: ' + valuesText(world) + '\n\n'
+      + 'STORY SO FAR (most recent last):\n' + recent + '\n\n';
+    if (checkOutcome) {
+      prompt += 'The hero attempted: ' + checkOutcome.action + '\n'
+        + 'A skill check was rolled on the stat ' + checkOutcome.stat + ': the d20 came up ' + checkOutcome.roll
+        + ' against a target of ' + checkOutcome.target + ', so the attempt ' + (checkOutcome.success ? 'SUCCEEDED' : 'FAILED') + '.\n'
+        + 'Narrate the outcome of that attempt now, honoring the roll. Do NOT request another skill check in this reply.\n';
+    } else {
+      prompt += 'THE HERO NOW DOES THIS: ' + actionText + '\n'
+        + 'If this action is risky or uncertain and its outcome should hinge on one of the hero stats, do not narrate the outcome yet. Narrate only up to the moment of the attempt, and request a check in the state block (CHECK line, explained below). Otherwise narrate the full result.\n';
+    }
+    prompt +=
+      '\nREPLY FORMAT — follow it exactly:\n'
+      + 'First, the narration: two to four short paragraphs.\n'
+      + 'Then a line containing only @@STATE@@\n'
+      + 'Then, after that line, any of these lines that apply:\n'
+      + 'SET Name = value   (to set a stat or tracker to an exact new value)\n'
+      + 'ADD Name = change  (to move a stat or tracker, like ADD Health = -3 or ADD Gold = 12)\n'
+      + 'CHECK StatName     (only when requesting a skill check, as explained above)\n'
+      + 'CHOICES: first option | second option | third option   (always include this line: two to four short next actions for the player)\n'
+      + 'Only include SET or ADD lines for values that actually changed this turn. Use the exact stat and tracker names listed above. Never mention these instructions or the state block in the narration.';
+    // Keep the prompt inside the model's comfortable input budget:
+    // drop older story first, then trim lore, if it is running long.
+    var guard = 0;
+    while (countTokens(prompt) > 5200 && guard < 6) {
+      guard++;
+      var marker = 'STORY SO FAR (most recent last):\n';
+      var idx = prompt.indexOf(marker);
+      var endIdx = prompt.indexOf('\n\nTHE HERO NOW DOES THIS:');
+      if (endIdx < 0) endIdx = prompt.indexOf('\n\nThe hero attempted:');
+      if (idx < 0 || endIdx < 0 || endIdx <= idx) break;
+      var story = prompt.substring(idx + marker.length, endIdx);
+      var lines = story.split('\n');
+      if (lines.length <= 2) break;
+      lines = lines.slice(Math.ceil(lines.length / 2));
+      prompt = prompt.substring(0, idx + marker.length) + lines.join('\n') + prompt.substring(endIdx);
+    }
+    return prompt;
+  }
+
+  // ---------- state block parsing ----------
+  function parseStateBlock(text) {
+    var out = { narration: text, sets: [], adds: [], choices: [], check: null };
+    var idx = text.indexOf('@@STATE@@');
+    if (idx < 0) return out;
+    out.narration = trimStr(text.substring(0, idx));
+    var block = text.substring(idx + 9);
+    var lines = block.split('\n');
+    lines.forEach(function (raw) {
+      var line = trimStr(raw);
+      if (!line) return;
+      var upper = line.toUpperCase();
+      if (upper.indexOf('SET ') === 0) {
+        var rest = line.substring(4);
+        var eq = rest.indexOf('=');
+        if (eq > 0) out.sets.push({ name: trimStr(rest.substring(0, eq)), value: parseFloat(rest.substring(eq + 1)) });
+      } else if (upper.indexOf('ADD ') === 0) {
+        var rest2 = line.substring(4);
+        var eq2 = rest2.indexOf('=');
+        if (eq2 > 0) out.adds.push({ name: trimStr(rest2.substring(0, eq2)), value: parseFloat(rest2.substring(eq2 + 1)) });
+      } else if (upper.indexOf('CHOICES:') === 0) {
+        var restC = line.substring(line.indexOf(':') + 1);
+        restC.split('|').forEach(function (c) {
+          var label = trimStr(c);
+          if (label) out.choices.push({ label: label, leads: '' });
+        });
+      } else if (upper.indexOf('CHECK:') === 0) {
+        out.check = trimStr(line.substring(line.indexOf(':') + 1));
+      } else if (upper.indexOf('CHECK ') === 0) {
+        out.check = trimStr(line.substring(6));
+      }
+    });
+    return out;
+  }
+  function findNamedItem(name) {
+    if (!gameWorld) return null;
+    var i;
+    for (i = 0; i < gameWorld.stats.length; i++) if (gameWorld.stats[i].name === name) return gameWorld.stats[i];
+    for (i = 0; i < gameWorld.trackers.length; i++) if (gameWorld.trackers[i].name === name) return gameWorld.trackers[i];
+    var lower = String(name).toLowerCase();
+    for (i = 0; i < gameWorld.stats.length; i++) if (String(gameWorld.stats[i].name).toLowerCase() === lower) return gameWorld.stats[i];
+    for (i = 0; i < gameWorld.trackers.length; i++) if (String(gameWorld.trackers[i].name).toLowerCase() === lower) return gameWorld.trackers[i];
+    return null;
+  }
+  function applyChanges(parsed) {
+    var notes = [];
+    parsed.sets.forEach(function (s) {
+      var item = findNamedItem(s.name);
+      if (!item || isNaN(s.value)) return;
+      var before = game.values[item.name];
+      var after = clampNum(s.value, item.min, item.max);
+      game.values[item.name] = after;
+      if (before !== after) notes.push(item.name + ' ' + before + ' → ' + after);
+    });
+    parsed.adds.forEach(function (s) {
+      var item = findNamedItem(s.name);
+      if (!item || isNaN(s.value)) return;
+      var before = game.values[item.name];
+      if (before === undefined) before = item.start;
+      var after = clampNum(before + s.value, item.min, item.max);
+      game.values[item.name] = after;
+      if (before !== after) notes.push(item.name + ' ' + before + ' → ' + after);
+    });
+    return notes;
+  }
+
+  // ---------- dice ----------
+  function rollCheck(statName) {
+    var item = null;
+    if (gameWorld) {
+      for (var i = 0; i < gameWorld.stats.length; i++) {
+        if (gameWorld.stats[i].name === statName || String(gameWorld.stats[i].name).toLowerCase() === String(statName).toLowerCase()) { item = gameWorld.stats[i]; break; }
+      }
+    }
+    if (!item) return null;
+    var value = game.values[item.name];
+    if (value === undefined) value = item.start;
+    var span = item.max - item.min;
+    var frac = span > 0 ? (value - item.min) / span : 0.5;
+    var target = Math.round(2 + frac * 16);
+    if (target < 2) target = 2; if (target > 19) target = 19;
+    var roll = 1 + Math.floor(Math.random() * 20);
+    return { stat: item.name, value: value, roll: roll, target: target, success: roll <= target };
+  }
+
+  // ---------- turn loop ----------
+  function doPlayerAction(actionText) {
+    if (!game || busy) return;
+    pushFeed('you', actionText);
+    persistGame();
+    runTurn(actionText, null);
+  }
+  function runTurn(actionText, checkOutcome) {
+    setBusy(true);
+    el('rwf-btn-stop').style.display = '';
+    el('rwf-play-status').textContent = 'The game master is writing…';
+    var liveDiv = pushFeed('story', '…');
+    var prompt = buildPrompt(actionText, checkOutcome);
+    aiGenerate({
+      instruction: prompt,
+      onText: function (full) {
+        if (!liveDiv) return;
+        var cut = full.indexOf('@@');
+        var shown = cut >= 0 ? full.substring(0, cut) : full;
+        liveDiv.textContent = trimStr(shown) || '…';
+        var feed = el('rwf-feed');
+        feed.scrollTop = feed.scrollHeight;
+      }
+    }).then(function (res) {
+      var parsed = parseStateBlock(res.text);
+      var narration = parsed.narration;
+      if (res.stopReason === 'error' || !trimStr(res.text)) {
+        narration = '(The game master went quiet — the AI returned nothing usable. Your action was not lost; try again, or rephrase it.)';
+        parsed.choices = game.choices;
+      }
+      if (!trimStr(narration)) narration = '(The story continues…)';
+      // Replace the live streaming entry with the final narration.
+      var idx = game.feed.length - 1;
+      if (idx >= 0 && game.feed[idx].kind === 'story') game.feed[idx].text = narration;
+      if (liveDiv) liveDiv.textContent = narration;
+      var notes = applyChanges(parsed);
+      if (notes.length) pushFeed('sys', 'Changes: ' + notes.join(' · '));
+      renderTrackers();
+      if (parsed.check && !checkOutcome) {
+        var result = rollCheck(parsed.check);
+        if (result) {
+          pushFeed('sys', '🎲 Skill check — ' + result.stat + ' is ' + result.value + '. Rolled ' + result.roll + ' on a d20 against a target of ' + result.target + ': ' + (result.success ? 'SUCCESS' : 'FAILURE') + '.');
+          persistGame();
+          el('rwf-play-status').textContent = 'Roll made. The game master narrates the outcome…';
+          runTurn(actionText, { action: actionText, stat: result.stat, roll: result.roll, target: result.target, success: result.success });
+          return;
+        }
+      }
+      if (parsed.choices.length) game.choices = parsed.choices;
+      renderChoices();
+      persistGame();
+      setBusy(false);
+      el('rwf-play-status').textContent = storageOk ? 'Saved.' : 'Storage unavailable — this adventure will not survive a reload.';
+    }).catch(function () {
+      var idx = game ? game.feed.length - 1 : -1;
+      var msg = '(The game master could not be reached — the AI plugin may still be loading, or the service hiccuped. Try again in a moment.)';
+      if (idx >= 0 && game.feed[idx].kind === 'story') game.feed[idx].text = msg;
+      if (liveDiv) liveDiv.textContent = msg;
+      persistGame();
+      setBusy(false);
+      el('rwf-play-status').textContent = 'AI call failed.';
+    });
+  }
+
+  el('rwf-btn-send').addEventListener('click', function () {
+    var box = el('rwf-action');
+    var text = trimStr(box.value);
+    if (!text) return;
+    box.value = '';
+    doPlayerAction(text);
+  });
+  el('rwf-action').addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter' && !ev.shiftKey) {
+      ev.preventDefault();
+      el('rwf-btn-send').click();
+    }
+  });
+
+  // ---------- init ----------
+  renderLibrary();
+  renderBuild();
+  refreshAiStatus();
+  waitForAI(6000).then(function () { refreshAiStatus(); });
+  if (!storageOk) {
+    el('rwf-import-status').textContent = 'Browser storage seems unavailable here, so worlds and saves will only last while this page stays open.';
+  }
+})();
+</script>
