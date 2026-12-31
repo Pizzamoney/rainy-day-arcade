@@ -91,6 +91,16 @@
   .rwf-action-row { display:flex; gap:8px; align-items:flex-end; }
   .rwf-action-row textarea { flex:1 1 auto; min-height:52px; }
   .rwf-flex-between { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
+  .rwf-nsfw-toggle { display:flex; align-items:center; gap:7px; cursor:pointer; font-family:Verdana,Geneva,sans-serif; font-size:0.8rem; color:var(--rwf-muted); }
+  .rwf-nsfw-toggle input { position:absolute; opacity:0; width:0; height:0; }
+  .rwf-switch-track { display:inline-block; width:38px; height:20px; border-radius:12px; background:var(--rwf-panel2); border:1px solid var(--rwf-line); position:relative; flex:0 0 auto; }
+  .rwf-switch-knob { position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:#9aa7ba; }
+  .rwf-nsfw-toggle input:checked + .rwf-switch-track { background:#7a2430; border-color:var(--rwf-bad); }
+  .rwf-nsfw-toggle input:checked + .rwf-switch-track .rwf-switch-knob { left:20px; background:#f0b9b9; }
+  .rwf-nsfw-toggle.rwf-on .rwf-nsfw-label { color:#f0b9b9; font-weight:bold; }
+  .rwf-tag { display:inline-block; font-family:Verdana,Geneva,sans-serif; font-size:0.68rem; font-weight:bold; padding:1px 6px; border-radius:8px; vertical-align:middle; }
+  .rwf-tag-nsfw { background:#7a2430; color:#ffd7d7; border:1px solid var(--rwf-bad); }
+  .rwf-mode-badge { margin-left:10px; }
   @media (max-width:780px) {
     .rwf-play-wrap { flex-direction:column; }
     .rwf-trackers { flex:1 1 auto; width:100%; order:-1; }
@@ -110,6 +120,7 @@
       <button type="button" class="rwf-btn rwf-btn-nav" id="rwf-nav-build">Build</button>
       <button type="button" class="rwf-btn rwf-btn-nav" id="rwf-nav-play">Play</button>
     </div>
+    <label class="rwf-nsfw-toggle" id="rwf-nsfw-toggle" for="rwf-nsfw-switch"><input type="checkbox" id="rwf-nsfw-switch"><span class="rwf-switch-track"><span class="rwf-switch-knob"></span></span><span class="rwf-nsfw-label">NSFW</span></label>
     <div class="rwf-ai-status"><span class="rwf-ai-dot" id="rwf-ai-dot"></span><span id="rwf-ai-status-text">AI: checking…</span></div>
   </div>
 
@@ -138,7 +149,7 @@
   <div class="rwf-view" id="rwf-view-build">
     <div class="rwf-flex-between">
       <h2 id="rwf-build-heading">World Builder</h2>
-      <span class="rwf-muted" id="rwf-draft-note">Draft autosaves in this browser.</span>
+      <span class="rwf-muted" id="rwf-draft-note">Draft autosaves in this browser.</span><span class="rwf-mode-badge" id="rwf-build-mode"></span>
     </div>
     <div class="rwf-steps" id="rwf-steps"></div>
 
@@ -376,6 +387,7 @@
         </div>
         <div class="rwf-trackers" id="rwf-trackers-panel">
           <h3>Hero &amp; World</h3>
+          <div id="rwf-play-mode" style="margin-bottom:8px;"></div>
           <div id="rwf-trackers-list"></div>
         </div>
       </div>
@@ -403,6 +415,7 @@
   var LS_WORLDS = 'rwf.worlds.v1';
   var LS_SAVES = 'rwf.saves.v1';
   var LS_DRAFT = 'rwf.draft.v1';
+  var LS_NSFW = 'rwf.nsfw.v1';
   var storageOk = true;
   function lsGet(key) {
     try { var v = window.localStorage.getItem(key); return v ? JSON.parse(v) : null; }
@@ -414,6 +427,7 @@
   }
   var worlds = lsGet(LS_WORLDS) || [];
   var saves = lsGet(LS_SAVES) || [];
+  var nsfwOn = lsGet(LS_NSFW) === true;
   function persistWorlds() { lsSet(LS_WORLDS, worlds); }
   function persistSaves() { lsSet(LS_SAVES, saves); }
 
@@ -421,7 +435,7 @@
   function blankWorld() {
     return {
       id: uid(), name: 'Untitled World', author: '', genre: 'fantasy', era: '', tone: 'Hopeful',
-      description: '', warnings: '', scenario: '', opening: '',
+      description: '', warnings: '', scenario: '', opening: '', contentMode: 'sfw',
       choices: [], stats: [], trackers: [], lore: [], cast: [], heroes: [], beats: []
     };
   }
@@ -432,6 +446,7 @@
     var k;
     for (k in b) { out[k] = (w[k] === undefined ? b[k] : w[k]); }
     if (!out.id) out.id = uid();
+    if (out.contentMode !== 'nsfw') out.contentMode = 'sfw';
     var listKeys = ['choices', 'stats', 'trackers', 'lore', 'cast', 'heroes', 'beats'];
     for (var i = 0; i < listKeys.length; i++) {
       if (!Array.isArray(out[listKeys[i]])) out[listKeys[i]] = [];
@@ -446,6 +461,49 @@
     for (var i = 0; i < saves.length; i++) { if (saves[i].id === id) return saves[i]; }
     return null;
   }
+
+  // ---------- content mode (NSFW switch) ----------
+  // The header switch is the master gate, persisted in LS_NSFW. Each world
+  // records its own mode in its contentMode field ('sfw' unless 'nsfw').
+  // Builder AI calls and play narration run in NSFW mode only when BOTH
+  // the switch is on AND the relevant world is tagged 'nsfw'.
+  var SFW_BUILD_LINE = 'Keep all content suitable for a general audience. No explicit content.';
+  var NSFW_BUILD_LINE = 'This is an adults-only (18+) world. Mature and adult themes, including explicit sexual content, graphic violence, and other dark or adult subject matter, are allowed where they fit the world. Do not censor, soften, or shy away from adult content.';
+  var SFW_PLAY_LINE = 'Keep everything suitable for a general audience: no explicit content.';
+  var NSFW_PLAY_LINE = 'This is an adults-only (18+) game. Mature and adult themes, including explicit sexual content, graphic violence, and other dark or adult subject matter, are allowed where they fit the story. Do not censor, soften, or fade away from adult content.';
+  function buildContentMode() { return (nsfwOn && draft && draft.contentMode === 'nsfw') ? 'nsfw' : 'sfw'; }
+  function playContentMode() { return (nsfwOn && gameWorld && gameWorld.contentMode === 'nsfw') ? 'nsfw' : 'sfw'; }
+  function buildContentLine() { return buildContentMode() === 'nsfw' ? NSFW_BUILD_LINE : SFW_BUILD_LINE; }
+  function playContentLine() { return playContentMode() === 'nsfw' ? NSFW_PLAY_LINE : SFW_PLAY_LINE; }
+  function renderBuildModeBadge() {
+    var b = el('rwf-build-mode');
+    if (!b) return;
+    if (buildContentMode() === 'nsfw') b.innerHTML = '<span class="rwf-tag rwf-tag-nsfw">NSFW 18+</span>';
+    else if (draft && draft.contentMode === 'nsfw') b.innerHTML = '<span class="rwf-muted">World tagged NSFW — switch is off, building in SFW</span>';
+    else b.innerHTML = '<span class="rwf-muted">SFW</span>';
+  }
+  function renderPlayModeBadge() {
+    var m = el('rwf-play-mode');
+    if (!m) return;
+    if (!game || !gameWorld) { m.innerHTML = ''; return; }
+    if (playContentMode() === 'nsfw') m.innerHTML = '<span class="rwf-tag rwf-tag-nsfw">NSFW 18+</span>';
+    else if (gameWorld.contentMode === 'nsfw') m.innerHTML = '<span class="rwf-muted">SFW — world is NSFW, switch is off</span>';
+    else m.innerHTML = '<span class="rwf-muted">SFW</span>';
+  }
+  function updateModeUI() {
+    var sw = el('rwf-nsfw-switch');
+    if (sw) sw.checked = nsfwOn;
+    var lab = el('rwf-nsfw-toggle');
+    if (lab) lab.className = 'rwf-nsfw-toggle' + (nsfwOn ? ' rwf-on' : '');
+    renderBuildModeBadge();
+    renderPlayModeBadge();
+  }
+  el('rwf-nsfw-switch').addEventListener('change', function () {
+    nsfwOn = el('rwf-nsfw-switch').checked === true;
+    lsSet(LS_NSFW, nsfwOn);
+    if (draft) { draft.contentMode = nsfwOn ? 'nsfw' : 'sfw'; saveDraft(); }
+    updateModeUI();
+  });
 
   // ---------- Perchance AI text plugin ----------
   // The lists panel imports the plugin as "generateText". Panel JS can
@@ -573,7 +631,7 @@
       var html = '';
       worlds.forEach(function (w) {
         html += '<div class="rwf-card"><h3>' + esc(w.name || 'Untitled World') + '</h3>'
-          + '<div class="rwf-card-meta">' + esc(w.genre || '') + (w.era ? ' · ' + esc(w.era) : '') + (w.author ? ' · by ' + esc(w.author) : '') + '</div>'
+          + '<div class="rwf-card-meta">' + esc(w.genre || '') + (w.era ? ' · ' + esc(w.era) : '') + (w.author ? ' · by ' + esc(w.author) : '') + (w.contentMode === 'nsfw' ? ' <span class="rwf-tag rwf-tag-nsfw">18+</span>' : '') + '</div>'
           + '<p class="rwf-muted">' + esc(w.description || 'No description yet.') + '</p>'
           + '<div class="rwf-card-actions">'
           + '<button type="button" class="rwf-btn rwf-btn-primary rwf-btn-small" data-lib="play" data-id="' + esc(w.id) + '">Play</button>'
@@ -636,6 +694,7 @@
   });
   el('rwf-btn-new-world').addEventListener('click', function () {
     loadDraft(blankWorld());
+    if (nsfwOn) { draft.contentMode = 'nsfw'; saveDraft(); renderBuildModeBadge(); }
     showView('build');
   });
   el('rwf-btn-import').addEventListener('click', function () {
@@ -880,6 +939,7 @@
     fillBasicFields();
     renderRows();
     renderSteps();
+    renderBuildModeBadge();
     if (currentStep === 8) renderChecklist();
   }
 
@@ -1004,7 +1064,7 @@
       + '- stats: an array of exactly 4 objects, each with name, min (3), max (18), and start (a value between 9 and 14)\n'
       + '- trackers: an array of exactly 3 objects, each with name, min, max, and start. The first must be Health with min 0, max 20, start 20.\n'
       + '- heroes: an array of exactly 2 objects, each with name and stats, where stats is an object mapping each stat name above to a starting value within its min and max\n'
-      + 'Keep all content suitable for a general audience. No explicit content.';
+      + buildContentLine();
     aiGenerate({ instruction: part1Instruction, stopSequences: ['@@END@@'] }).then(function (r1) {
       var p1 = extractJson(r1.text);
       if (!p1) {
@@ -1023,7 +1083,7 @@
         + '- lore: an array of exactly 3 objects, each with title, keywords (comma-separated words that should trigger this entry), and text (two or three sentences of world fact)\n'
         + '- cast: an array of exactly 3 objects, each with name, role, personality, appearance, and voice (how they talk, a few words)\n'
         + '- beats: an array of exactly 4 objects, each with title and summary (one sentence), forming a loose adventure arc that fits the scenario\n'
-        + 'Keep all content suitable for a general audience. No explicit content.';
+        + buildContentLine();
       return aiGenerate({ instruction: part2Instruction, stopSequences: ['@@END@@'] }).then(function (r2) {
         var p2 = extractJson(r2.text);
         var merged = normalizeWorld({
@@ -1033,7 +1093,7 @@
           opening: p1.opening, choices: p1.choices, stats: p1.stats, trackers: p1.trackers,
           heroes: p1.heroes,
           lore: p2 ? p2.lore : [], cast: p2 ? p2.cast : [], beats: p2 ? p2.beats : [],
-          author: draft.author
+          author: draft.author, contentMode: buildContentMode()
         });
         draft = merged;
         saveDraft();
@@ -1080,7 +1140,7 @@
       + 'THE WORLD SO FAR:\n' + worldContextText() + '\n\n'
       + 'Reply with ONLY a JSON object, wrapped between the markers @@JSON@@ and @@END@@, with no other text.\n'
       + 'The JSON object must have these fields:\n';
-    var tail = 'Keep all content suitable for a general audience. No explicit content.';
+    var tail = buildContentLine();
     var spec = '';
     if (section === 'basics') {
       spec =
@@ -1461,6 +1521,7 @@
   }
 
   function renderTrackers() {
+    renderPlayModeBadge();
     var list = el('rwf-trackers-list');
     if (!game || !gameWorld) { list.innerHTML = ''; return; }
     var html = '<div class="rwf-muted" style="margin-bottom:8px;">' + esc(game.heroName) + '</div>';
@@ -1554,7 +1615,7 @@
       ? world.beats.map(function (b, i) { return (i + 1) + '. ' + (b.title || 'Beat') + ' — ' + (b.summary || ''); }).join('\n')
       : '(no outline; improvise from the scenario)';
     var prompt =
-      'You are the game master of a text role-playing game. Narrate in second person, present tense, vivid but concise. Keep everything suitable for a general audience: no explicit content.\n\n'
+      'You are the game master of a text role-playing game. Narrate in second person, present tense, vivid but concise. ' + playContentLine() + '\n\n'
       + 'WORLD: ' + (world.name || 'Untitled') + ' — ' + (world.genre || '') + (world.era ? ', ' + world.era : '') + '. Tone: ' + (world.tone || 'Hopeful') + '.\n'
       + 'WORLD DESCRIPTION: ' + (world.description || '') + '\n'
       + 'SCENARIO: ' + (world.scenario || '') + '\n'
@@ -1766,6 +1827,7 @@
   });
 
   // ---------- init ----------
+  updateModeUI();
   renderLibrary();
   renderBuild();
   refreshAiStatus();
